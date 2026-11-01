@@ -1,0 +1,20 @@
+import type { ComponentType } from "react";
+import { usePathname } from "@router/router";
+import Home from "@pages/home/index";
+import Canvas from "@pages/canvas/index";
+import Vectorial from "@pages/vectorial/index";
+import PixelArt from "@pages/pixel-art/index";
+
+const routes: Record<string, ComponentType> = {
+  "/": Home,
+  "/canvas": Canvas,
+  "/vectorial": Vectorial,
+  "/pixel-art": PixelArt,
+};
+
+export default function App() {
+  // Ignora la barra final: /canvas/ === /canvas
+  const pathname = usePathname().replace(/(.)\/$/, "$1");
+  const Page = routes[pathname] ?? Home;
+  return <Page />;
+}

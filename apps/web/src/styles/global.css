@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+/* ---------- Fuentes ---------- */
+@font-face {
+  font-family: "Monocraft";
+  src: url("../assets/font/Monocraft.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "DotGothic16";
+  src: url("../assets/font/DotGothic16-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "Silkscreen";
+  src: url("../assets/font/Silkscreen-Regular.ttf") format("truetype");
+  font-display: swap;
+}
+@font-face {
+  font-family: "VictorMono";
+  src: url("../assets/font/VictorMono-VariableFont_wght.ttf") format("truetype");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* ---------- Paleta + fuentes → utilidades de Tailwind ---------- */
+@theme {
+  --color-abyss: #050b1a;
+  --color-night: #0b1630;
+  --color-navy: #12244a;
+  --color-deep: #1b3a6b;
+  --color-ocean: #1f5c8f;
+  --color-lagoon: #1e86a8;
+  --color-cyan: #2bc4d9;
+  --color-glow: #5fe6f0;
+  --color-ice: #bdf6fa;
+  --color-foam: #eafdff;
+
+  --color-accent: #ffb547;
+  --color-error: #ff5d73;
+  --color-ok: #4ade9c;
+
+  --font-silk: "Silkscreen", monospace;   /* etiquetas y menús */
+  --font-dot: "DotGothic16", monospace;    /* japonés y logo */
+  --font-victor: "VictorMono", monospace; /* coordenadas, hex */
+  --font-mono: "Monocraft", monospace; /* coordenadas, hex */
+}
+
+/* ---------- Capa semántica: lo que usan los componentes ---------- */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-line: var(--line);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+}
+
+:root {
+  /* oscuro por defecto */
+  --bg: var(--color-abyss);
+  --surface: var(--color-night);
+  --line: var(--color-deep);
+  --fg: var(--color-foam);
+  --muted: #8fa8c8;
+  --primary: var(--color-cyan);
+  --primary-hover: var(--color-glow);
+  color-scheme: dark;
+}
+
+[data-theme="light"] {
+  --bg: var(--color-foam);
+  --surface: #ffffff;
+  --line: var(--color-ice);
+  --fg: var(--color-night);
+  --muted: #4a6488;
+  --primary: var(--color-lagoon);
+  --primary-hover: var(--color-ocean);
+  color-scheme: light;
+}
+
+body {
+  @apply bg-bg text-fg font-victor;
+}
+
+/* Lienzo pixel nítido */
+.pixelated {
+  image-rendering: pixelated;
+}
+html,
+body,
+#root {
+  margin: 0;
+  width: 100%;
+  height: 100%;
+}
+
+
+/* Efecto de "pulsar": crece al pasar el ratón y se encoge al hacer clic.
+   Reacciona a SU PROPIO hover, o al hover de un padre con la clase "parent-clic-btn":
+     <button class="parent-clic-btn"> <svg class="clic-btn" /> </button>
+   (Se usa "clic-btn" sola, sin "group-hover:", porque group-hover: solo
+   funciona con clases de Tailwind, no con clases propias como esta.) */
+.clic-btn {
+  transition: transform 0.3s ease-in-out; /* anima "transform", que es lo que cambia */
+
+  &:hover,
+  :where(.parent-clic-btn):hover & {
+    transform: scale(1.1);
+  }
+  &:active,
+  :where(.parent-clic-btn):active & {
+    transform: scale(0.9);
+  }
+}

@@ -1,0 +1,6 @@
+# Le dice a pnpm qué carpetas son "paquetes" del monorepo.
+# Cada carpeta con su propio package.json dentro de estas rutas
+# se instala junta y comparte un solo node_modules + pnpm-lock.yaml en la raíz.
+packages:
+  - "apps/*"      # aplicaciones: web (React + Vite) y desktop (Tauri)
+  - "packages/*"  # código compartido entre apps (por ahora vacío)

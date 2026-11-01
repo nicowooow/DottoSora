@@ -1,0 +1,22 @@
+{
+  "name": "dottosora",
+  "private": true,
+  "version": "1.0.0",
+  "description": "DottoSora: app para dibujar (canvas, vectorial y pixel art) en web y escritorio",
+  "type": "module",
+  "scripts": {
+    "dev:web": "pnpm --filter web dev",
+    "build:web": "pnpm --filter web build",
+    "dev:desktop": "pnpm --filter desktop tauri dev",
+    "build:desktop": "pnpm --filter desktop tauri build"
+  },
+  "author": "Nicowooow",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "11.1.3",
+      "onFail": "download"
+    }
+  }
+}

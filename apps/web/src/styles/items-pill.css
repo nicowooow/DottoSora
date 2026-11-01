@@ -1,0 +1,7 @@
+[id^="pill-"]{
+border: 1px solid white;
+border-radius: .5rem .9rem;
+width:fit-content;
+padding:.1rem;
+position: relative;
+}

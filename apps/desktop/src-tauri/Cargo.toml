@@ -1,0 +1,31 @@
+# Cargo.toml = el "package.json" de Rust.
+# Define el programa nativo de escritorio que crea la ventana de DottoSora.
+# Lo generó `pnpm tauri init` y luego se ajustaron nombre, descripción y autor.
+
+[package]
+name = "dottosora"
+version = "0.1.0"
+description = "DottoSora - app de escritorio"
+authors = ["Nicowooow"]
+license = ""
+repository = ""
+edition = "2024"
+rust-version = "1.90"
+
+# La lógica vive en una librería (src/lib.rs) para poder reutilizarla
+# también en móvil (Android/iOS). src/main.rs solo la llama.
+[lib]
+name = "dottosora_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+# Dependencias que se usan al COMPILAR (build.rs)
+[build-dependencies]
+tauri-build = { version = "2.7.4", features = [] }
+
+# Dependencias del programa
+[dependencies]
+serde_json = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+log = "0.4"
+tauri = { version = "2.12.5", features = [] }
+tauri-plugin-log = "2"   # muestra logs en la terminal mientras desarrollas

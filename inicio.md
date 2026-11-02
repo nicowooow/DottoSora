@@ -72,7 +72,12 @@ DottoSora/
 │           ├── icons/            ← iconos de la app (generados desde el logo)
 │           └── target/           ← compilados de Rust (pesado, ignorado por git)
 │
-└── packages/             ← (vacío) para código compartido entre apps en el futuro
+└── packages/             ← lógica de dibujo, separada de React (ver Paso 6)
+    ├── tsconfig.base.json    ← config de TypeScript común a los paquetes
+    ├── core/     ← @dottosora/core: tipos (Point, Color, Size) + historial deshacer/rehacer
+    ├── canvas/   ← @dottosora/canvas: trazos a mano alzada (perfect-freehand)
+    ├── vector/   ← @dottosora/vector: formas vectoriales (rect, elipse, línea, path)
+    └── pixel/    ← @dottosora/pixel: cuadrícula de pixel art
 ```
 
 ---
@@ -210,6 +215,66 @@ Se usó la librería `sharp` en un script temporal, fuera del proyecto.
 
 > ℹ️ `tauri.conf.json` es JSON puro y **no admite comentarios**. Por eso las explicaciones están aquí.
 
+### Paso 6 — La lógica de dibujo en `packages/`
+
+**Idea:** React solo se encarga de la interfaz (botones, menús, el `<canvas>`).
+**Cómo** se dibuja (trazos, formas, píxeles, deshacer) vive en paquetes aparte, sin React:
+
+```
+apps/web (React)  ──usa──▶  @dottosora/canvas ─┐
+                  ──usa──▶  @dottosora/vector ─┼──usan──▶ @dottosora/core
+                  ──usa──▶  @dottosora/pixel  ─┘
+```
+
+Ventajas:
+- La lógica se puede probar y reutilizar sin la interfaz (por ejemplo, en un worker o en otra app).
+- Los 3 modos no se mezclan entre sí. Lo común (tipos, historial) está una sola vez, en `core`.
+
+**Cómo está hecho cada paquete:**
+
+```
+packages/canvas/
+├── package.json    ← "name": "@dottosora/canvas", "exports": { ".": "./src/index.ts" }
+├── tsconfig.json   ← extends ../tsconfig.base.json
+└── src/
+    ├── index.ts    ← lo que se puede importar desde fuera (la "puerta" del paquete)
+    └── stroke.ts   ← el código
+```
+
+- `"exports": { ".": "./src/index.ts" }` → el paquete exporta **TypeScript directamente**. No hay que compilarlo: Vite lo procesa al usarlo desde la web.
+- Las dependencias internas usan `"workspace:*"` (ej. `"@dottosora/core": "workspace:*"`). Así pnpm enlaza la carpeta local en vez de buscarla en npm.
+- `perfect-freehand` se movió de `apps/web` a `packages/canvas`, porque es lógica de dibujo.
+- TypeScript se instaló una sola vez en la **raíz** (`pnpm add -D -w typescript`) y lo comparten todos.
+
+**Qué trae cada uno:**
+
+| Paquete | Exporta |
+|---|---|
+| `@dottosora/core` | `Point`, `Color`, `Size`, `createHistory()` (deshacer/rehacer genérico) |
+| `@dottosora/canvas` | `Stroke`, `drawStroke(ctx, stroke)`, `strokeToPath()`, `defaultStrokeOptions` |
+| `@dottosora/vector` | `Shape` (rect, ellipse, line, path), `drawShape(ctx, shape)`, `shapeToSvgPath()` |
+| `@dottosora/pixel` | `PixelGrid`, `createGrid()`, `getPixel()`, `setPixel()`, `pointToCell()`, `drawGrid()` |
+
+**Usarlos desde React:**
+
+```tsx
+import { createHistory } from "@dottosora/core";
+import { createGrid, setPixel, drawGrid } from "@dottosora/pixel";
+
+const history = createHistory(createGrid(32, 32));
+history.push(setPixel(history.present(), 3, 4, "#5fe6f0"));
+drawGrid(ctx, history.present(), 16); // cada píxel = 16 px en pantalla
+```
+
+**Regla importante:** las funciones **no modifican** los datos, siempre devuelven unos nuevos (`setPixel` devuelve otra cuadrícula). Así `createHistory` puede guardar cada versión para deshacer.
+
+**Añadir algo nuevo a un paquete:**
+1. Escribe la función en un archivo de `src/` (ej. `packages/pixel/src/fill.ts`).
+2. Expórtala en `src/index.ts`.
+3. Ya la puedes importar desde la web: `import { floodFill } from "@dottosora/pixel"`.
+
+**Comprobar tipos de un paquete:** `pnpm --filter @dottosora/pixel typecheck`
+
 ---
 
 ## 6. Requisitos en tu PC
@@ -262,5 +327,5 @@ Si en la versión **instalada** de escritorio recargas estando en `/canvas` y sa
   }
   ```
 
-- **Código compartido**: cuando web y desktop empiecen a ser distintos, crea `packages/ui` con su `package.json` (`"name": "@dottosora/ui"`). Úsalo desde una app con `"@dottosora/ui": "workspace:*"` en sus dependencias.
+- **Componentes compartidos**: si web y desktop llegan a tener interfaces distintas, crea `packages/ui` con los componentes de React, siguiendo el mismo patrón que los paquetes de dibujo (Paso 6).
 - **Fuentes**: `DotGothic16-Regular.ttf` pesa 2 MB. Convertirla a `.woff2` y dejar solo los caracteres usados la reduciría muchísimo.

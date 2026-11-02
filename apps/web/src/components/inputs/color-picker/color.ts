@@ -1,0 +1,39 @@
+export type HSL = { h: number; s: number; l: number }; // h 0..360, s y l 0..100
+export type Mode = "palette" | "hsl" | "rgb";
+
+export const hsl = (h: number, s: number, l: number) => `hsl(${h} ${s}% ${l}%)`;
+
+export function hslToRgb({ h, s, l }: HSL) {
+  s /= 100;
+  l /= 100;
+  const k = (n: number) => (n + h / 30) % 12;
+  const a = s * Math.min(l, 1 - l);
+  const f = (n: number) =>
+    l - a * Math.max(-1, Math.min(k(n) - 3, 9 - k(n), 1));
+  return {
+    r: Math.round(f(0) * 255),
+    g: Math.round(f(8) * 255),
+    b: Math.round(f(4) * 255),
+  };
+}
+
+export function rgbToHsl(
+  { r, g, b }: { r: number; g: number; b: number },
+  prevHue: number,
+): HSL {
+  r /= 255;
+  g /= 255;
+  b /= 255;
+  const max = Math.max(r, g, b),
+    min = Math.min(r, g, b),
+    d = max - min;
+  const l = (max + min) / 2;
+  const s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  let h = prevHue; // en grises conservamos el tono anterior para que el arco no salte
+  if (d !== 0) {
+    if (max === r) h = 60 * (((g - b) / d) % 6);
+    else if (max === g) h = 60 * ((b - r) / d + 2);
+    else h = 60 * ((r - g) / d + 4);
+  }
+  return { h: (h + 360) % 360, s: s * 100, l: l * 100 };
+}

@@ -1,34 +1,66 @@
 import Header from "@components/header";
 import type { ItemsMenu } from "@components/interface/items-menu";
-import VerticalMenu from "@components/vertical-menu";
+import Menu from "@components/menu";
 import Layout from "@layouts/layout";
+import VectorialCanvas from "./components/vectorial-cavas";
 
 export default function Vectorial() {
   const lasso = () => {};
+  const select = () => {};
+  const hand = () => {};
+  const pencil = () => {};
+  const pen = () => {};
+  const brush = () => {};
+  const highlighter = () => {};
+  const eraser = () => {};
+  const bezier = () => {};
+  const nodes = () => {};
+  const eyedropper = () => {};
+  const color = () => {};
+  const line = () => {};
+  const rect = () => {};
+  const ellipse = () => {};
+  const text = () => {};
+
   const items: ItemsMenu[] = [
-    { action: lasso, icon: "lasso", title: "lazo", shortcut: "0" },
-    { action: lasso, icon: "hand", title: "move", shortcut: "0" },
-    { action: lasso, icon: "pencil", title: "lapiz", shortcut: "0" },
-    { action: lasso, icon: "pen", title: "boligrafo", shortcut: "0" },
-    { action: lasso, icon: "brush", title: "pincel", shortcut: "0" },
-    { action: lasso, icon: "highlighter", title: "resaltador", shortcut: "0" },
-    { action: lasso, icon: "eraser", title: "borrador", shortcut: "0" },
-    { action: lasso, icon: "pen-tool", title: "pluma", shortcut: "0" },
-    { action: lasso, icon: "spline", title: "editar nodos", shortcut: "0" },
-    { action: lasso, icon: "pipette", title: "cuentagotas", shortcut: "0" },
-    { action: lasso, icon: "palette", title: "paleta", shortcut: "c" },
-    { action: lasso, icon: "minus", title: "línea", shortcut: "0" },
-    { action: lasso, icon: "square", title: "cuadrilatero", shortcut: "0" },
-    { action: lasso, icon: "circle", title: "circulo", shortcut: "0" },
-    { action: lasso, icon: "type", title: "texto", shortcut: "T" },
+    {
+      tool: select,
+      icon: "mouse-pointer-2",
+      title: "Seleccionar",
+      shortcut: "V",
+    },
+    { tool: lasso, icon: "lasso", title: "Lazo", shortcut: "L" },
+    { tool: hand, icon: "hand", title: "Mano", shortcut: "H" },
+    { tool: pencil, icon: "pencil", title: "Lápiz", shortcut: "P" },
+    { tool: pen, icon: "pen", title: "Bolígrafo", shortcut: "N" },
+    { tool: brush, icon: "brush", title: "Pincel", shortcut: "B" },
+    {
+      tool: highlighter,
+      icon: "highlighter",
+      title: "Resaltador",
+      shortcut: "M",
+    },
+    { tool: eraser, icon: "eraser", title: "Goma", shortcut: "E" },
+    { tool: bezier, icon: "pen-tool", title: "Pluma", shortcut: "Shift+P" },
+    { tool: nodes, icon: "spline", title: "Editar nodos", shortcut: "A" },
+    { tool: eyedropper, icon: "pipette", title: "Cuentagotas", shortcut: "I" },
+    { tool: color, icon: "palette", title: "Color", shortcut: "C" },
+    { tool: line, icon: "minus", title: "Línea", shortcut: "Shift+L" },
+    { tool: rect, icon: "square", title: "Rectángulo", shortcut: "R" },
+    { tool: ellipse, icon: "circle", title: "Elipse", shortcut: "O" },
+    { tool: text, icon: "type", title: "Texto", shortcut: "T" },
   ];
   return (
     <Layout>
-      <Header />
+      <Header className="opacity-40 hover:opacity-100 " />
       <main>
-        <section>
-          <VerticalMenu items={items} />
-        </section>
+        <VectorialCanvas />
+        <Menu
+          items={items}
+          pathSpray="/svg/tools.svg"
+          direction="horizontal-down"
+          className="fixed bottom-2 left-1/2 -translate-x-1/2 gap-3 text-ice flex flex-row opacity-40 hover:opacity-100 "
+        />
       </main>
     </Layout>
   );

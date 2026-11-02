@@ -29,7 +29,7 @@ const options: PropsOption[] = [
 
 export default function ChooseOption() {
   return (
-    <main className="w-full h-full flex flex-col gap-8 items-center sm:justify-center">
+    <main className="fixed inset-0 flex flex-col gap-8 items-center sm:justify-center ">
       <Brand size="text-4xl" sizeLogo="size-30" />
 
       <section className="relative flex flex-col sm:flex-row gap-8 justify-center">

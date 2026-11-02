@@ -6,6 +6,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import { loadSettings } from "@/settings/user-settings";
 type IColorContext = {
   colorPage: string;
   setColorpage: Dispatch<SetStateAction<string>>;
@@ -19,7 +20,8 @@ type IColors = {
 const ColorContext = createContext<IColorContext | undefined>(undefined);
 
 export const ColorProvider = ({ children }: { children: ReactNode }) => {
-  const [colorPage, setColorpage] = useState<string>("#1A1B1F");
+  // Empieza con el color guardado en Ajustes (o el de por defecto)
+  const [colorPage, setColorpage] = useState<string>(() => loadSettings().colorPage);
   const colors: IColors[] = [
     { name: "abism", color: "#050B1A" },
     { name: "night", color: "#0B1630" },

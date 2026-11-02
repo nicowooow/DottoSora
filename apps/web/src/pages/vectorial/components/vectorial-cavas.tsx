@@ -1,32 +1,29 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
 import { useColor } from "@/context/color-context";
+import { useProject } from "@/context/project-context";
+import { canvasBackground } from "@/project/sheet";
+import { useSheetCanvas } from "@/project/use-sheet-canvas";
 
 export default function VectorialCanvas() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  // Color de la hoja elegido en Ajustes (Header). Al cambiarlo, React
-  // vuelve a renderizar y el fondo cambia solo.
+  // Color de Ajustes (Header): con hoja normal es lo de FUERA de la hoja
   const { colorPage } = useColor();
+  // Proyecto creado/abierto en el StartDialog
+  const { project } = useProject();
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    // con esto sacamos la relacion de pixeles de la pantalla
-    const dpr = window.devicePixelRatio;
-    canvas.width = canvas.clientWidth * dpr;
-    canvas.height = canvas.clientHeight * dpr;
-    ctx.scale(dpr, dpr);
-  }, []);
+  // Tamaño según devicePixelRatio + reajuste al cambiar la ventana
+  // + pintar la hoja centrada (ver src/project/use-sheet-canvas.ts)
+  useSheetCanvas(canvasRef, project);
 
   return (
     <canvas
       ref={canvasRef}
       id="vectorial-canvas"
       className="fixed inset-0 touch-none size-full"
+      // Infinito: el fondo es el color de la hoja · Normal: el color de Ajustes.
       // Va como fondo CSS y no pintado con ctx.fillRect: así no se borra
-      // con clearRect al repintar, y la goma deja ver la hoja.
-      style={{ backgroundColor: colorPage }}
+      // con clearRect al repintar, y la goma deja ver el fondo.
+      style={{ backgroundColor: canvasBackground(project, colorPage) }}
     ></canvas>
   );
 }

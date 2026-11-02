@@ -205,7 +205,11 @@ settings:
 
 importers:
 
-  .: {}
+  .:
+    devDependencies:
+      typescript:
+        specifier: ~7.0.2
+        version: 7.0.2
 
   apps/desktop:
     devDependencies:
@@ -215,6 +219,18 @@ importers:
 
   apps/web:
     dependencies:
+      '@dottosora/canvas':
+        specifier: workspace:*
+        version: link:../../packages/canvas
+      '@dottosora/core':
+        specifier: workspace:*
+        version: link:../../packages/core
+      '@dottosora/pixel':
+        specifier: workspace:*
+        version: link:../../packages/pixel
+      '@dottosora/vector':
+        specifier: workspace:*
+        version: link:../../packages/vector
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.3(vite@8.3.5(@types/node@24.19.2)(jiti@2.7.0))
@@ -276,6 +292,29 @@ importers:
       vite:
         specifier: ^8.3.5
         version: 8.3.5(@types/node@24.19.2)(jiti@2.7.0)
+
+  packages/canvas:
+    dependencies:
+      '@dottosora/core':
+        specifier: workspace:*
+        version: link:../core
+      perfect-freehand:
+        specifier: ^1.2.3
+        version: 1.2.3
+
+  packages/core: {}
+
+  packages/pixel:
+    dependencies:
+      '@dottosora/core':
+        specifier: workspace:*
+        version: link:../core
+
+  packages/vector:
+    dependencies:
+      '@dottosora/core':
+        specifier: workspace:*
+        version: link:../core
 
 packages:
 
@@ -1403,6 +1442,9 @@ packages:
     resolution: {integrity: sha512-ojmeN0qd+y0jszEtoY48r0Peq5dwMEkIlCOu6Q5f41lfkswXuKtYrhgoTpLnyIcHm24Uhqx+5Tqm2InSwLhE6Q==}
     engines: {node: '>=8'}
 
+  perfect-freehand@1.2.3:
+    resolution: {integrity: sha512-bHZSfqDHGNlPpgH2yxXgPHlQSPpEbo+qg7li0M78J9vNAi2yjwLeA4x79BEQhX44lEWpCLSFCeRZwpw0niiXPA==}
+
   picocolors@1.1.1:
     resolution: {integrity: sha512-xceH2snhtb5M9liqDsmEw56le376mTZkEX/jEb/RxNFyegNul7eNslCXP9FDj/Lcu0X8KEyMceP2ntpaHrDEVA==}
 
@@ -2522,6 +2564,8 @@ snapshots:
   path-exists@4.0.0: {}
 
   path-key@3.1.1: {}
+
+  perfect-freehand@1.2.3: {}
 
   picocolors@1.1.1: {}
 

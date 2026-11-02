@@ -18,5 +18,8 @@
       "version": "11.1.3",
       "onFail": "download"
     }
+  },
+  "devDependencies": {
+    "typescript": "~7.0.2"
   }
 }

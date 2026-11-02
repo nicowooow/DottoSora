@@ -1,0 +1,14 @@
+{
+  "name": "@dottosora/vector",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Motor de dibujo vectorial (formas y paths)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "@dottosora/core": "workspace:*" }
+}

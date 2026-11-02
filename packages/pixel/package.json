@@ -1,0 +1,14 @@
+{
+  "name": "@dottosora/pixel",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Motor de pixel art (cuadrícula de píxeles)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "@dottosora/core": "workspace:*" }
+}

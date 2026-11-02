@@ -1,0 +1,14 @@
+{
+  "name": "@dottosora/canvas",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Motor de dibujo a mano alzada (trazos con perfect-freehand)",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": { "@dottosora/core": "workspace:*", "perfect-freehand": "^1.2.3" }
+}

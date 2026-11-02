@@ -1,0 +1,14 @@
+{
+  "name": "@dottosora/core",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Tipos y utilidades comunes a todos los motores de dibujo",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {}
+}

@@ -1,0 +1,65 @@
+import { useEffect, useRef } from "react";
+import type { ItemsMenu } from "@components/types/items-menu";
+
+// Formato de los atajos (como en los menús): "G", "Shift+L", "Mod+Z", "Mod+Shift+Z"
+//   Mod = Ctrl en Windows/Linux y Cmd en Mac
+
+/** ¿El evento coincide EXACTAMENTE con el atajo? ("L" no salta con Shift+L) */
+export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
+  const parts = shortcut.toLowerCase().split("+");
+  // la tecla es la última parte; si el atajo es "Mod++", split deja "" al final
+  const key = parts.at(-1) || "+";
+  const mods = parts.slice(0, -1);
+
+  const wantMod = mods.includes("mod");
+  const wantShift = mods.includes("shift");
+  const wantAlt = mods.includes("alt");
+
+  return (
+    e.key.toLowerCase() === key && // con Shift, e.key llega en mayúscula: "L"
+    (e.ctrlKey || e.metaKey) === wantMod &&
+    e.shiftKey === wantShift &&
+    e.altKey === wantAlt
+  );
+};
+
+/** Si estás escribiendo en un input, las letras no deben cambiar de herramienta */
+const isTyping = (target: EventTarget | null) =>
+  target instanceof HTMLElement &&
+  (target.isContentEditable ||
+    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+
+/** Busca la herramienta del atajo pulsado y la ejecuta. Devuelve si encontró una */
+export const selectShortcut = (e: KeyboardEvent, itemList: ItemsMenu[]) => {
+  if (e.repeat || isTyping(e.target)) return false; // tecla mantenida / escribiendo
+
+  const item = itemList.find(
+    (item) => item.shortcut && matchShortcut(e, item.shortcut),
+  );
+  if (!item) return false;
+
+  e.preventDefault(); // que Ctrl+Z, Ctrl+= ... no hagan lo del navegador
+  item.tool();
+  return true;
+};
+
+/**
+ * Escucha el teclado mientras el componente está montado y lanza la tool
+ * del atajo pulsado. Uso: useShortcuts(items)
+ */
+export const useShortcuts = (itemList: ItemsMenu[]) => {
+  // Guardamos la lista en un ref para que el listener use siempre la última
+  // (si las tools cambian con el estado, no se queda con la del primer render)
+  const itemsRef = useRef(itemList);
+  useEffect(() => {
+    itemsRef.current = itemList;
+  }, []);
+
+  useEffect(() => {
+    // La MISMA función para añadir y quitar: si no, removeEventListener no la
+    // encuentra y el listener se queda puesto (y se duplica al volver a la página)
+    const onKeyDown = (e: KeyboardEvent) => selectShortcut(e, itemsRef.current);
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+};

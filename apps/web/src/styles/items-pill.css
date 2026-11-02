@@ -29,6 +29,13 @@
   position: relative;
   isolation: isolate; /* las capas z-index:-1 quedan detrás del botón, no del body */
 
+  transition:
+    background 0.2s ease-in-out,
+    transform 0.2s ease-in-out;
+  &.active {
+    background: #6f9dff;
+    transform: scale(1.2);
+  }
   /* Capa del borde: ocupa toda la pastilla */
   &::before,
   /* Capa del relleno: igual pero metida --px-border hacia dentro, deja ver el borde */

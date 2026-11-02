@@ -1,17 +1,30 @@
-import { Link } from "@router/router";
-import Brand from "./brand";
-import UseSvg from "./use-svg";
-import Menu from "./menu";
-import type { ItemsMenu } from "./interface/items-menu";
-import Dialog from "./dialog";
+import { Link, navigate } from "@router/router";
+import Brand from "../ui/brand";
+import Menu from "../ux/menu";
+import type { ItemsMenu } from "../types/items-menu";
+import Dialog from "../ux/dialog";
 import { useState } from "react";
-import ColorPill from "./color-pill";
+import SettingsPanel from "../panels/settings-panel";
 import { useColor } from "@/context/color-context";
+import { useProject } from "@/context/project-context";
+import { DEFAULT_SETTINGS, saveSettings } from "@/settings/user-settings";
+import BrushPanel from "../panels/brush-panel";
 
 export default function Header({ className }: { className?: string }) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
+  const [openBrush, setOpenBrush] = useState<boolean>(false);
 
-  const { listColors, colorPage, setColorpage } = useColor();
+  const { colorPage } = useColor();
+  const { close } = useProject();
+  // "guardar" del dialog: guarda las preferencias en el navegador y cierra
+  const saveConfig = () => {
+    saveSettings({ ...DEFAULT_SETTINGS, colorPage });
+    setOpenSetting(false);
+  };
+  const saveBrush = () => {
+    saveSettings({ ...DEFAULT_SETTINGS, colorPage });
+    setOpenSetting(false);
+  };
 
   const undo = () => {};
   const redo = () => {};
@@ -19,11 +32,18 @@ export default function Header({ className }: { className?: string }) {
   const zoomOut = () => {};
   const toggleGrid = () => {};
   const toggleRuler = () => {};
-  const openBrushPanel = () => {};
+  const openBrushPanel = () => {
+    setOpenBrush(true);
+  };
   const openSettings = () => {
     setOpenSetting(true);
   };
-  const goHome = () => {};
+  // Salir al inicio CIERRA el proyecto: al volver a dibujar sale el menú.
+  // (Refrescar o el botón "atrás" del navegador no pasan por aquí: sigue abierto)
+  const goHome = () => {
+    close();
+    navigate("/");
+  };
 
   const topActions: ItemsMenu[] = [
     { tool: undo, icon: "undo-2", title: "Deshacer", shortcut: "Mod+Z" },
@@ -58,44 +78,30 @@ export default function Header({ className }: { className?: string }) {
     >
       <Dialog
         open={openSetting}
+        saveAction={saveConfig}
         onClose={() => setOpenSetting(false)}
         title="Ajustes"
+        className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
       >
-        <div>
-          <h4>Color de hoja</h4>
-          <div
-            className="p-4"
-            style={{
-              display: "grid",
-              gridTemplateRows: "repeat(2, 1fr)",
-              gridTemplateColumns: "repeat(3, 1fr)",
-            }}
-          >
-            {listColors.map((color) => (
-              <ColorPill
-                checked={colorPage === color.color}
-                checkedOption={setColorpage}
-                color={color.color}
-                name={color.name}
-                key={color.name}
-              />
-            ))}
-          </div>
-        </div>
+        <SettingsPanel onClose={() => setOpenSetting(false)} />
+      </Dialog>
+      <Dialog
+        open={openBrush}
+        saveAction={saveBrush}
+        onClose={() => setOpenBrush(false)}
+        title="Pincel"
+        className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
+      >
+        <BrushPanel onClose={() => setOpenSetting(false)} />
       </Dialog>
       <div className="w-auto ">
         <Link
           href="/"
           aria-label="Volver al inicio"
+          onClick={close}
           className="group flex flex-row items-center"
         >
-          <UseSvg
-            icon="arrow-back"
-            titleSvg="volver"
-            pathSpray="/svg/arrows.svg"
-            className="text-(--color-ice) size-8 opacity-50 group-hover:opacity-100"
-          />
-          <Brand size="text-lg" />
+          <Brand size="text-lg opacity-70" />
         </Link>
       </div>
       <div className="fixed top-2 right-2">

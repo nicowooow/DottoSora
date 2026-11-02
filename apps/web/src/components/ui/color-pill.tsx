@@ -15,7 +15,7 @@ export default function ColorPill({
   return (
     <label
       htmlFor={name}
-      className="flex flex-col text-center items-center gap-2 m-2"
+      className="flex flex-col text-center items-center gap-2 m-2 "
     >
       {/* onChange en el input, no onClick en el label: al pulsar un label
           el navegador también "clica" su input, y el onClick saltaba 2 veces.

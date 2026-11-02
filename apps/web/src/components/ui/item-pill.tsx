@@ -1,6 +1,6 @@
 import "@styles/items-pill.css";
-import UseSvg from "@components/use-svg";
-import type { ItemsMenu } from "./interface/items-menu";
+import UseSvg from "@components/ui/use-svg";
+import type { ItemsMenu } from "../types/items-menu";
 import { useState } from "react";
 
 type ItemPillProps = {
@@ -12,14 +12,20 @@ type ItemPillProps = {
     | "vertical-right";
   /** Sprite donde está el icono, ej. "/svg/actions.svg" */
   pathSpray: string;
+  className?: string;
 };
 
 // Un botón del menú: icono + acción al hacer clic.
 // Es un <button> (no un <div>) para que funcione con teclado (Tab + Enter)
 // y los lectores de pantalla lo anuncien como botón.
-export const ItemPill = ({ item, pathSpray, positionMenu }: ItemPillProps) => {
+export const ItemPill = ({
+  item,
+  pathSpray,
+  positionMenu,
+  className,
+}: ItemPillProps) => {
   return (
-    <div id={`pill-${item.icon}`}>
+    <div id={`pill-${item.icon}`} className={className}>
       <button
         type="button"
         onClick={item.tool}

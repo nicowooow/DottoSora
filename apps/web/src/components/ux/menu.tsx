@@ -1,5 +1,5 @@
-import type { ItemsMenu } from "@components/interface/items-menu";
-import { ItemPill } from "@components/item-pill";
+import type { ItemsMenu } from "@components/types/items-menu";
+import { ItemPill } from "@components/ui/item-pill";
 
 type MenuProps = {
   items: ItemsMenu[];
@@ -17,6 +17,7 @@ type MenuProps = {
    * Si la pasas, reemplaza a la de por defecto ("gap-3 text-ice").
    */
   className?: string;
+  currentOption?: string;
 };
 
 // Menú genérico de iconos: sirve para la barra de acciones (horizontal)
@@ -26,11 +27,13 @@ export default function Menu({
   pathSpray,
   direction = "horizontal-up",
   className = "gap-3 text-ice",
+  currentOption,
 }: MenuProps) {
   return (
     <section className={` ${className}`}>
       {items.map((item) => (
         <ItemPill
+          className={currentOption == item.title ? "active" : ""}
           key={item.icon}
           item={item}
           pathSpray={pathSpray}

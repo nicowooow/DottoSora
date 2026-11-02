@@ -1,7 +1,7 @@
 import DottoSoraCanva from "@assets/img/dotto-sora-canva.webp";
 import DottoSoraVectorial from "@assets/img/dotto-sora-vectorial.webp";
 import DottoSoraPixelArt from "@assets/img/dotto-sora-pixel-art.webp";
-import Brand from "@components/brand";
+import Brand from "@components/ui/brand";
 import OptionToChoose, {
   type PropsOption,
 } from "@pages/home/components/option-to-choose";

@@ -5,6 +5,13 @@ type DialogProps = {
   open: boolean;
   /** Se llama al cerrar: con Esc, clic fuera o tu propio botón */
   onClose: () => void;
+  /** Si lo pasas, sale el botón "guardar" */
+  saveAction?: () => void;
+  /**
+   * false = no se puede cerrar: ni Esc, ni clic fuera, ni botón "cerrar".
+   * Para dialogs obligatorios (ej. elegir proyecto al entrar a dibujar).
+   */
+  dismissible?: boolean;
   /** Título opcional (se pinta como <h2>) */
   title?: string;
   /** Lo que va dentro: texto, formularios, botones... */
@@ -28,10 +35,12 @@ type DialogProps = {
 export default function Dialog({
   open,
   onClose,
+  saveAction,
   title,
   children,
   className = "m-auto bg-transparent text-fg backdrop:bg-abyss/10",
   closeOnBackdrop = true,
+  dismissible = true,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -48,27 +57,54 @@ export default function Dialog({
     <dialog
       ref={dialogRef}
       // El evento "close" salta al pulsar Esc: avisamos al padre
-      onClose={onClose}
+      onClose={(e) => {
+        // Si no se puede cerrar pero el navegador lo cerró igual
+        // (Chrome deja cerrar con Esc a la 2ª vez), lo volvemos a abrir
+        if (!dismissible && open) e.currentTarget.showModal();
+        else onClose();
+      }}
+      // "cancel" = el usuario pulsó Esc. preventDefault lo bloquea
+      onCancel={(e) => {
+        if (!dismissible) e.preventDefault();
+      }}
       // Clic fuera: el fondo (::backdrop) cuenta como el propio <dialog>.
       // Por eso el padding va en el <div> de dentro: así un clic
       // dentro de la caja nunca tiene como target al <dialog>.
       onClick={(e) => {
-        if (closeOnBackdrop && e.target === e.currentTarget) onClose();
+        if (dismissible && closeOnBackdrop && e.target === e.currentTarget)
+          onClose();
       }}
       className={className}
     >
-      <div className="p-4 dialog-box flex flex-col gap-2">
+      <div className="p-6 dialog-box flex flex-col gap-4">
         {title && <h2 className="mb-3 font-silk">{title}</h2>}
         {children}
-        <button
-          type="button"
-          // self-center (no justify-self-center): dentro de un flex es "self-*"
-          className="dialog-box p-2 self-center"
-          // El botón cierra siempre (closeOnBackdrop es solo para el clic fuera)
-          onClick={onClose}
-        >
-          cerrar
-        </button>
+        {/* Botones de abajo: solo si hay alguno que mostrar */}
+        {(saveAction || dismissible) && (
+          <div className="w-full flex justify-around">
+            {dismissible && (
+              <button
+                type="button"
+                // self-center (no justify-self-center): dentro de un flex es "self-*"
+                className="dialog-box px-5 py-2.5 self-center clic-btn"
+                // El botón cierra siempre (closeOnBackdrop es solo para el clic fuera)
+                onClick={onClose}
+              >
+                cerrar
+              </button>
+            )}
+            {saveAction && (
+              <button
+                type="button"
+                // self-center (no justify-self-center): dentro de un flex es "self-*"
+                className="dialog-box px-5 py-2.5 self-center clic-btn"
+                onClick={saveAction}
+              >
+                guardar
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </dialog>
   );

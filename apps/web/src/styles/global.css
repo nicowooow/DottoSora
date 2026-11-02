@@ -40,8 +40,8 @@
   --color-error: #ff5d73;
   --color-ok: #4ade9c;
 
-  --font-silk: "Silkscreen", monospace;   /* etiquetas y menús */
-  --font-dot: "DotGothic16", monospace;    /* japonés y logo */
+  --font-silk: "Silkscreen", monospace; /* etiquetas y menús */
+  --font-dot: "DotGothic16", monospace; /* japonés y logo */
   --font-victor: "VictorMono", monospace; /* coordenadas, hex */
   --font-mono: "Monocraft", monospace; /* coordenadas, hex */
 }
@@ -67,6 +67,7 @@
   --primary: var(--color-cyan);
   --primary-hover: var(--color-glow);
   color-scheme: dark;
+  scroll-behavior: initial;
 }
 
 [data-theme="light"] {
@@ -92,11 +93,32 @@ html,
 body,
 #root {
   margin: 0;
+  min-height: 100dvh;
+  min-width: 100dvw;
   width: 100%;
   height: 100%;
+  padding: 0.2rem 0.4rem 0.2rem 0.2rem;
+
+  /* scrollbar-color: var(--color-deep) var(--color-ocean);
+  scrollbar-width: thin;
+  scrollbar-highlight-color: var(--color-cyan); */
+}
+::-webkit-scrollbar {
+  width: 0.5rem;
+  height: 0.5rem;
 }
 
-
+::-webkit-scrollbar-track {
+  background-color: var(--color-deep);
+  border-radius: 1rem;
+}
+::-webkit-scrollbar-thumb {
+  border-radius: 1rem;
+  background-color: var(--color-ocean);
+}
+::-webkit-scrollbar-thumb:hover {
+  background-color: var(--color-lagoon);
+}
 /* Efecto de "pulsar": crece al pasar el ratón y se encoge al hacer clic.
    Reacciona a SU PROPIO hover, o al hover de un padre con la clase "parent-clic-btn":
      <button class="parent-clic-btn"> <svg class="clic-btn" /> </button>
@@ -113,4 +135,8 @@ body,
   :where(.parent-clic-btn):active & {
     transform: scale(0.9);
   }
+}
+
+[id$="-canvas"] {
+  background: #1a1b1f;
 }

@@ -1,7 +1,83 @@
-[id^="pill-"]{
-border: 1px solid white;
-border-radius: .5rem .9rem;
-width:fit-content;
-padding:.1rem;
-position: relative;
+[id^="pill-"] {
+  /* --- Borde pixelado (esquinas en escalón) ---
+     El clip-path NO va en este div: recortaría también el .shortcut,
+     que se dibuja fuera de la pastilla. Se recortan solo dos capas
+     de fondo (::before = borde, ::after = relleno) que van detrás. */
+  --px-corner: 5px; /* tamaño del "píxel" que se corta en cada esquina */
+  --px-border: 3px; /* grosor del borde */
+  --pill-border: var(--color-deep);
+  --pill-bg: var(--surface);
+  /* Un solo escalón por esquina (en vez de dos pequeños): se nota más.
+     Recorrido: esquina sup-izq → sup-der → inf-der → inf-izq */
+  --pill-shape: polygon(
+    0 var(--px-corner),
+    var(--px-corner) var(--px-corner),
+    var(--px-corner) 0,
+    calc(100% - var(--px-corner)) 0,
+    calc(100% - var(--px-corner)) var(--px-corner),
+    100% var(--px-corner),
+    100% calc(100% - var(--px-corner)),
+    calc(100% - var(--px-corner)) calc(100% - var(--px-corner)),
+    calc(100% - var(--px-corner)) 100%,
+    var(--px-corner) 100%,
+    var(--px-corner) calc(100% - var(--px-corner)),
+    0 calc(100% - var(--px-corner))
+  );
+
+  width: fit-content;
+  padding: 0.1rem;
+  position: relative;
+  isolation: isolate; /* las capas z-index:-1 quedan detrás del botón, no del body */
+
+  /* Capa del borde: ocupa toda la pastilla */
+  &::before,
+  /* Capa del relleno: igual pero metida --px-border hacia dentro, deja ver el borde */
+  &::after {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    clip-path: var(--pill-shape);
+    pointer-events: none;
+  }
+  &::before {
+    inset: 0;
+    background: var(--pill-border);
+  }
+  &::after {
+    inset: var(--px-border);
+    background: var(--pill-bg);
+  }
+
+  &:hover .shortcut {
+    display: block;
+  }
+
+  &:hover .shortcut.vertical-left {
+    bottom: 0;
+    left: 120%;
+  }
+  &:hover .shortcut.vertical-right {
+    bottom: 0;
+    left: 120%;
+  }
+  &:hover .shortcut.horizontal-up {
+    bottom: -80%;
+    left: 50%;
+    transform: translate(-50%);
+  }
+  &:hover .shortcut.horizontal-down {
+    bottom: 120%;
+    left: 50%;
+    transform: translate(-50%);
+  }
+
+  & .shortcut {
+    position: absolute;
+    text-align: left;
+    display: none;
+    padding: 0.3rem;
+    border-radius: 10px;
+    background-color: var(--color-deep);
+    /* transform: ; */
+  }
 }

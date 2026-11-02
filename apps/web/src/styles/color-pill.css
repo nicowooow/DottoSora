@@ -1,0 +1,14 @@
+input[type="radio"].color-pill {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid white;
+  border-radius: 9999px; /* rounded-full */
+  transition: all 0.2s;
+
+  &:checked {
+    border-color: black;
+    box-shadow: 0 0 6px #fff;
+  }
+}

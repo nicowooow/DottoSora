@@ -40,6 +40,7 @@ Marca con `[x]` lo que se vaya terminando.
 ### Dibujo a mano
 - [ ] La goma de Canvas también borra lo bloqueado de su capa: es un trazo que tapa lo que hay debajo.
 - [x] Más pinceles: aerógrafo, acuarela, tiza.
+- [x] Reconocer formas dibujadas a mano, en Canvas y Vectorial (círculo, flecha, estrella...).
 - [x] Simetría al dibujar y línea recta con Shift.
 - [ ] Guardar pinceles propios.
 - [x] Atajo para cambiar el grosor sin abrir ajustes (`+` y `-`).

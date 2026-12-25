@@ -1,11 +1,18 @@
 // Mano alzada: lápiz, bolígrafo, pincel, resaltador y la goma de Canvas.
 // Son la MISMA herramienta: solo cambian sus ajustes (sceneSetups, en settings.ts).
 // Shift = línea recta desde donde se empezó.
+// Quedarse quieto al final = se convierte en la forma que parece (forms.ts).
 import { createSpeedPressure } from "@dottosora/canvas";
-import type { Point, Size } from "@dottosora/core";
+import { distance, type Point, type Size } from "@dottosora/core";
+import type { FormKind } from "@dottosora/vector";
 import type { Tool, ToolHost, ToolPointer } from "../tool";
 import { newId, type SceneDoc, type StrokeElement } from "./elements";
+import { clearForm, createFormChoice, type FormStyle } from "./forms";
 import { strokeStyle } from "./stroke-style";
+
+/** Ms quieto, y px que puede temblar la mano mientras */
+const HOLD_MS = 550;
+const HOLD_MOVE = 4;
 
 type Flip = (p: Point) => Point;
 
@@ -31,7 +38,11 @@ function flipsOf(mirror: "none" | "x" | "y" | "both", sheet: Size | null): Flip[
 }
 
 /** sheet: tamaño de la hoja; null = infinita */
-export function createFreehandTool(sheet: Size | null, { erase = false } = {}): Tool<SceneDoc> {
+/** forms: cómo quedan las formas reconocidas; sin valor, no se reconocen */
+export function createFreehandTool(
+  sheet: Size | null,
+  { erase = false, forms }: { erase?: boolean; forms?: FormStyle } = {},
+): Tool<SceneDoc> {
   let points: Point[] = [];
   /** Uno por copia. Sin puntos todavía: se los pone build */
   let strokes: { flip: Flip; base: Omit<StrokeElement, "points"> }[] = [];
@@ -43,19 +54,46 @@ export function createFreehandTool(sheet: Size | null, { erase = false } = {}): 
       ? { ...point, pressure: speedPressure(screen.x, screen.y, time, point.pressure) }
       : point;
 
-  const build = (host: ToolHost<SceneDoc>): SceneDoc => {
+  /** Donde se paró el puntero, y la cuenta atrás para convertirlo */
+  let still: Point | null = null;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  let straight = false;
+  /** Se convirtió al quedarse quieto: ya no se añaden puntos */
+  let held: FormKind | null = null;
+  /** Hay una sugerencia en pantalla */
+  let offered = false;
+
+  const drawn = (): StrokeElement[] =>
+    strokes.map(({ flip, base }) => ({ ...base, points: points.map(flip) }));
+  const withElements = (host: ToolHost<SceneDoc>, elements: SceneDoc["elements"]): SceneDoc => {
     const doc = host.doc();
-    const drawn = strokes.map(({ flip, base }) => ({ ...base, points: points.map(flip) }));
-    return { ...doc, elements: [...doc.elements, ...drawn] };
+    return { ...doc, elements: [...doc.elements, ...elements] };
   };
+  const build = (host: ToolHost<SceneDoc>) => withElements(host, drawn());
   const reset = () => {
     points = [];
     strokes = [];
+    still = held = null;
+    clearTimeout(timer);
+  };
+  const dismiss = (host: ToolHost<SceneDoc>) => {
+    if (offered) host.suggest(null);
+    offered = false;
+  };
+
+  const convertHeld = (host: ToolHost<SceneDoc>, scale: number) => {
+    if (!forms || straight || points.length < 2) return;
+    const elements = drawn();
+    const choice = createFormChoice(elements, forms);
+    held = clearForm(choice.forms, elements[0], scale, true)?.kind ?? null;
+    if (held) host.preview(withElements(host, choice.convert(held)));
   };
 
   return {
     cursor: "crosshair",
     down(e, host) {
+      dismiss(host);
+      straight = false;
       const style = host.style();
       const { thinning, calligraphy, mirror } = style;
       // Con grosor fijo no hace falta; con lápiz, solo para la caligrafía
@@ -71,23 +109,44 @@ export function createFreehandTool(sheet: Size | null, { erase = false } = {}): 
       host.preview(build(host));
     },
     move(e, host) {
-      if (points.length === 0) return;
+      if (points.length === 0 || held) return;
+      if (forms && host.style().forms !== "off" && (!still || distance(still, e.screen) > HOLD_MOVE)) {
+        still = e.screen;
+        clearTimeout(timer);
+        timer = setTimeout(() => convertHeld(host, e.scale), HOLD_MS);
+      }
+      straight = e.shift;
       const point = withPressure(e);
       points = e.shift ? [points[0], point] : [...points, point];
       host.preview(build(host));
     },
-    up(_, host) {
-      if (points.length > 0) host.commit(build(host));
+    up(e, host) {
+      if (points.length === 0) return;
+      const elements = drawn();
+      // Primero a mano y luego la forma: deshacer devuelve lo que se dibujó
+      host.commit(withElements(host, elements));
+      const mode = host.style().forms;
+      if (forms && mode !== "off" && !straight) {
+        const choice = createFormChoice(elements, forms);
+        const kind = held ?? clearForm(choice.forms, elements[0], e.scale, false)?.kind;
+        if (kind) {
+          offered = true;
+          choice.offer(host, null);
+          if (held || mode === "always") choice.choose(host, kind);
+        }
+      }
       reset();
     },
     cancel(host) {
-      const active = points.length > 0;
+      const active = points.length > 0 || offered;
       reset();
+      dismiss(host);
       host.preview(null);
       return active;
     },
     leave(host) {
       reset();
+      dismiss(host);
       host.preview(null);
     },
   };

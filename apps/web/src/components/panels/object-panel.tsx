@@ -4,6 +4,7 @@ import { isSettingUsed, type Align, type Editor, type Objects, type Order } from
 import { SETTING_CONTROLS } from "@/drawing/setting-controls";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
+import FormOptions from "../ui/form-options";
 import { Action, ActionRow } from "../ui/action";
 import SettingField from "./setting-field";
 
@@ -36,7 +37,7 @@ export default function ObjectPanel({
   onCopy: () => void;
   onPaste: () => void;
 }) {
-  const { elements, bounds, locked, hidden, units, grouped, convertible, keys, style } = useSyncExternalStore(
+  const { elements, bounds, locked, hidden, units, grouped, convertible, forms, keys, style } = useSyncExternalStore(
     editor.subscribe,
     objects.state,
   );
@@ -115,6 +116,12 @@ export default function ObjectPanel({
             <Action onClick={() => objects.flip("y")}>Voltear ↕</Action>
           </ActionRow>
         </Field>
+
+        {forms.length > 0 && (
+          <Field label="Cambiar por una forma" group>
+            <FormOptions forms={forms} onChoose={objects.convertToForm} />
+          </Field>
+        )}
 
         <SettingField
           control={SETTING_CONTROLS.opacity}

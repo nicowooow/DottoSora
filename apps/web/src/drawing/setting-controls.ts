@@ -40,6 +40,7 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
     ["watercolor", "Acuarela"],
     ["chalk", "Tiza"],
   ]),
+  forms: choice("Reconocer formas", [["off", "No"], ["ask", "Preguntar"], ["always", "Siempre"]]),
   smoothing: percent("Suavidad del borde"),
   streamline: percent("Estabilizador (quita el temblor)"),
   shapeMode: choice("Pintar", [["outline", "Contorno"], ["fill", "Relleno"], ["both", "Ambos"]]),

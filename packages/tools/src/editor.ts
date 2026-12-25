@@ -1,7 +1,7 @@
 // El editor: junta dibujo + historial + zoom + herramienta activa.
 // No sabe de React ni de qué modo es: eso se lo dan las opciones.
 import { createHistory, type Point, type Rect, type Size } from "@dottosora/core";
-import type { TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
+import type { FormSuggestion, TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
 
 /** pantalla = dibujo × scale + (x, y) */
 export type View = { x: number; y: number; scale: number };
@@ -25,6 +25,7 @@ export type EditorOptions<Doc> = {
   onChange: (doc: Doc) => void;
   onPickColor: (color: string) => void;
   onEditText: (request: TextRequest) => void;
+  onSuggest: (suggestion: FormSuggestion | null) => void;
   /**
    * Antes de que una herramienta empiece. Devuelve por qué no puede (capa
    * bloqueada...), o null si puede.
@@ -118,6 +119,7 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
     },
     pickColor: options.onPickColor,
     editText: options.onEditText,
+    suggest: options.onSuggest,
     done: options.onToolDone,
   };
 

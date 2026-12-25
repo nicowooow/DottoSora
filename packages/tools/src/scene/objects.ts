@@ -1,6 +1,7 @@
 // Lo que el panel de Seleccionar puede ver y hacer con los elementos elegidos.
 import { unionRects, type Rect, type Size } from "@dottosora/core";
 import type { Clip } from "../clip";
+import type { Form, FormKind } from "@dottosora/vector";
 import type { DocEditor } from "../editor";
 import type { ToolSettings } from "../settings";
 import type { ToolStyle } from "../tool";
@@ -10,6 +11,7 @@ import {
   copyElements, elementBounds, newId, removeElements, translate,
   type SceneDoc, type SceneElement,
 } from "./elements";
+import { formsOf, toForm, type FormStyle } from "./forms";
 import { reorder, rotateElement, scaleElement, type Order } from "./transform";
 
 /** Los elegidos. La comparten Seleccionar, Lazo y el panel */
@@ -27,6 +29,8 @@ export type ObjectsState = {
   grouped: boolean;
   /** Alguno se puede convertir en curva */
   convertible: boolean;
+  /** Con uno solo elegido: formas por las que se puede cambiar */
+  forms: Form[];
   /** Elementos ocultos en todo el dibujo */
   hidden: number;
   /** Ajustes que tienen todos los elegidos */
@@ -55,6 +59,7 @@ export function createObjects(
   editor: DocEditor<SceneDoc>,
   selection: Selection,
   sheet: Size | null,
+  formStyle: FormStyle,
 ) {
   let cache: { doc: SceneDoc; ids: ReadonlySet<string>; state: ObjectsState } | null = null;
 
@@ -75,6 +80,7 @@ export function createObjects(
         units: unitsOf(elements).length,
         grouped: elements.some((el) => el.group),
         convertible: elements.some((el) => toCurve(el) !== null),
+        forms: elements.length === 1 ? formsOf(first) : [],
         hidden: doc.elements.filter((el) => el.hidden).length,
         keys: first
           ? styleKeys(first).filter((key) => elements.every((el) => styleKeys(el).includes(key)))
@@ -238,6 +244,12 @@ export function createObjects(
     /** Rectángulos, elipses y líneas pasan a tener nodos */
     convertToCurve() {
       change((el) => toCurve(el) ?? el);
+    },
+
+    /** Cambia el elegido por una forma perfecta */
+    convertToForm(kind: FormKind) {
+      const form = state().forms.find((f) => f.kind === kind);
+      if (form) change((el) => toForm(el, form, formStyle));
     },
 
     /** Todo lo que se ve y no está bloqueado */

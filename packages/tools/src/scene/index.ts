@@ -26,14 +26,15 @@ export function createSceneTools(
   selection: Selection,
   seen: () => Seen,
 ): Record<string, Tool<SceneDoc>> {
+  const forms = eraser === "stroke" ? "brush" : "shape";
   return {
     select: createSelectionTool("rect", selection, sheet),
     lasso: createSelectionTool("lasso", selection, sheet),
     hand: createHandTool(),
-    pencil: createFreehandTool(sheet),
-    pen: createFreehandTool(sheet),
-    brush: createFreehandTool(sheet),
-    highlighter: createFreehandTool(sheet),
+    pencil: createFreehandTool(sheet, { forms }),
+    pen: createFreehandTool(sheet, { forms }),
+    brush: createFreehandTool(sheet, { forms }),
+    highlighter: createFreehandTool(sheet, { forms }),
     eraser:
       eraser === "stroke" ? createFreehandTool(sheet, { erase: true }) : createElementEraserTool(),
     fill: createFillTool(sheet, seen),

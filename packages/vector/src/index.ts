@@ -10,3 +10,11 @@ export {
   dashOf,
   drawShape,
 } from "./shapes";
+export {
+  CLEAR_MATCH,
+  formOutline,
+  recognizeForms,
+  type Form,
+  type FormGeometry,
+  type FormKind,
+} from "./recognize";

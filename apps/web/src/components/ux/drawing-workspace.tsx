@@ -1,6 +1,6 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { TextRequest, ToolSettings } from "@dottosora/tools";
+import type { FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
 import Header from "@components/layout/header";
 import ColorPicker from "@components/inputs/color-picker/color-picker";
 import LayersPanel from "@components/panels/layers-panel";
@@ -25,6 +25,7 @@ import { isTyping, useShortcuts } from "@utils/select-shortcut";
 import { useEscape } from "@utils/use-escape";
 import { usePanelSize } from "@utils/use-panel-size";
 import DrawingSurface from "./drawing-surface";
+import FormSuggestionBar from "./form-suggestion-bar";
 import Menu from "./menu";
 import SidePanel from "./side-panel";
 
@@ -93,6 +94,8 @@ export default function DrawingWorkspace({
   const [colorOpen, setColorOpen] = useState(false);
   const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
 
+  const [suggestion, setSuggestion] = useState<FormSuggestion | null>(null);
+
   const setColor = (next: string) => setColorState(allowedColor(project, next));
 
   const changeSettings = (id: ToolId, next: ToolSettings) => {
@@ -116,6 +119,7 @@ export default function DrawingWorkspace({
       onChange: (update) => setProject((p) => p && update(p)),
       onPickColor: setColor,
       onEditText: setTextRequest,
+      onSuggest: setSuggestion,
       onBlocked: notify,
       onToolDone: () =>
         setTool((t) =>
@@ -340,10 +344,14 @@ export default function DrawingWorkspace({
             />
           </SidePanel>
         )}
+        {suggestion && (
+          <FormSuggestionBar suggestion={suggestion} onClose={() => editor.cancel()} />
+        )}
         {notice && (
           <p
             role="status"
-            className="dialog-box [--px-corner:3px] [--px-border:2px] fixed! bottom-20 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 text-sm text-ice pointer-events-none"
+            // Por encima de la barra de formas, si está
+            className="dialog-box [--px-corner:3px] [--px-border:2px] fixed! bottom-36 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 text-sm text-ice pointer-events-none"
           >
             {notice}
           </p>

@@ -1,6 +1,7 @@
 // El "contrato": qué es una herramienta y qué puede pedirle al editor.
 // Doc = el dibujo: SceneDoc (Canvas y Vectorial) o PixelDoc (Pixel Art).
 import type { Color, Point } from "@dottosora/core";
+import type { Form, FormKind } from "@dottosora/vector";
 import type { ToolSettings } from "./settings";
 
 /** Color activo + ajustes de la herramienta activa */
@@ -30,6 +31,15 @@ export type TextRequest = {
   done: (text: string | null) => void;
 };
 
+/** "¿Querías hacer un círculo?" sobre lo último que se dibujó */
+export type FormSuggestion = {
+  /** De más a menos parecida */
+  forms: Form[];
+  /** null = como se dibujó */
+  chosen: FormKind | null;
+  choose: (kind: FormKind | null) => void;
+};
+
 /** Lo que el editor ofrece a cada herramienta */
 export type ToolHost<Doc> = {
   /** El dibujo confirmado (sin la vista previa) */
@@ -52,6 +62,8 @@ export type ToolHost<Doc> = {
   done: () => void;
   /** Pide a la interfaz una caja de texto */
   editText: (request: TextRequest) => void;
+  /** null = quitar la sugerencia */
+  suggest: (suggestion: FormSuggestion | null) => void;
 };
 
 export type Tool<Doc> = {

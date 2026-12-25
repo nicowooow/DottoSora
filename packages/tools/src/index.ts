@@ -1,5 +1,5 @@
 // @dottosora/tools — herramientas de dibujo y el editor que las ejecuta.
-export type { TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
+export type { FormSuggestion, TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
 export {
   isSettingUsed,
   pixelSetups,

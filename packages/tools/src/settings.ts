@@ -22,6 +22,8 @@ export type ToolSettings = {
   /** Textura de grafito */
   grain: number;
   brushType: "ink" | BrushType;
+  /** Convertir en círculo, flecha... lo que se dibuja a mano */
+  forms: "off" | "ask" | "always";
   // --- formas ---
   shapeMode: "outline" | "fill" | "both";
   /** Solo con shapeMode "both"; si no, se usa el color activo */
@@ -88,6 +90,7 @@ export const DEFAULTS: ToolSettings = {
   calligraphy: 0,
   grain: 0,
   brushType: "ink",
+  forms: "ask",
   smoothing: 0.5,
   streamline: 0.5,
   shapeMode: "outline",
@@ -164,7 +167,7 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
 }
 
 const FREEHAND: (keyof ToolSettings)[] = [
-  "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline",
+  "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline", "forms",
 ];
 const SHAPE: (keyof ToolSettings)[] = [
   "shapeMode", "fillColor", "gradient", "gradientColor", "gradientAngle", "size", "opacity", "dash",
@@ -187,7 +190,7 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     taper: 0.5,
     streamline: 0.4,
   }),
-  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline"], {
+  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline", "forms"], {
     size: 3,
     thinning: 0,
     streamline: 0.6,

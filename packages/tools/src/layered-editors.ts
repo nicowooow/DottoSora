@@ -97,7 +97,12 @@ export function createSceneEditor(
     if (reason) options.onBlocked(reason);
     return reason === null;
   };
-  const objects = createObjects(layerView.editor(editor, canEdit), selection, sheet);
+  const objects = createObjects(
+    layerView.editor(editor, canEdit),
+    selection,
+    sheet,
+    eraser === "stroke" ? "brush" : "shape",
+  );
   return { editor, layers, objects };
 }
 

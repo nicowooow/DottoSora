@@ -8,6 +8,7 @@ import {
   drawPixels,
   drawScene,
   type Editor,
+  type FormSuggestion,
   type Layers,
   type Objects,
   type PixelObjects,
@@ -30,6 +31,7 @@ type Callbacks = {
   onChange: (update: (project: Project) => Project) => void;
   onPickColor: (color: string) => void;
   onEditText: (request: TextRequest) => void;
+  onSuggest: (suggestion: FormSuggestion | null) => void;
   onToolDone: () => void;
   /** No se puede dibujar: capa oculta o bloqueada */
   onBlocked: (reason: string) => void;
@@ -41,7 +43,7 @@ const PIXEL_INFINITE_SCALE = 16;
 export function createProjectEditor(
   project: Project,
   style: ToolStyle,
-  { onChange, onPickColor, onEditText, onToolDone, onBlocked }: Callbacks,
+  { onChange, ...callbacks }: Callbacks,
 ): {
   editor: Editor;
   layers: Layers;
@@ -90,7 +92,7 @@ export function createProjectEditor(
     ctx.restore();
   };
 
-  const common = { sheet, style, fit, onPickColor, onEditText, onToolDone, onBlocked };
+  const common = { sheet, style, fit, ...callbacks };
 
   if (project.mode === "pixel-art") {
     // En Pixel Art no hay elementos sueltos, solo celdas

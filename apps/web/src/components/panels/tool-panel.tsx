@@ -57,6 +57,12 @@ export default function ToolPanel({
         />
       ))}
 
+      {keys.includes("forms") && settings.forms !== "off" && (
+        <p className="text-sm text-muted">
+          Si al terminar te quedas quieto sin soltar, se convierte en la forma
+          que parece.
+        </p>
+      )}
       {toolId === "nodes" && (
         <p className="text-sm text-muted">
           Doble clic en la línea añade un nodo. Doble clic en un nodo lo cambia

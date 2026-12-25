@@ -1,8 +1,8 @@
 // Contenido del dialog de Ajustes: Proyecto · Apariencia · Preferencias
-import { useState, type ReactNode } from "react";
+import { useEscape } from "@utils/use-escape";
+import { useState } from "react";
 import ColorPill from "../ui/color-pill";
 import InputFile from "../inputs/input-file";
-import UseSvg from "../ui/use-svg";
 import { inputClass } from "../forms/fields";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
@@ -32,7 +32,7 @@ function describe(project: Project) {
 
 export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   const { listColors, colorPage, setColorpage } = useColor();
-  const { project, setProject, save, remove } = useProject();
+  const { project, setProject, save, remove, close, leave } = useProject();
   // Mensaje de lo último que se hizo ("Guardado", "Error"...)
   const [status, setStatus] = useState<string | null>(null);
   // Eliminar pide 2 clics: el 1º solo arma el botón ("¿Seguro?")
@@ -51,6 +51,15 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
       setStatus("No se pudo guardar el dibujo.");
     }
   };
+  // Esc con el "¿Seguro?" puesto: cancela el borrado sin cerrar Ajustes
+  useEscape(
+    () => {
+      setConfirmDelete(false);
+      setStatus(null);
+    },
+    { inDialog: true, enabled: confirmDelete },
+  );
+
   const deleteProject = async () => {
     // 1er clic: pide confirmación (borrar no se puede deshacer)
     if (!confirmDelete) {
@@ -70,12 +79,9 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   const downloadImage = async () => {
     if (!project) return;
-    // El canvas de la página actual (drawing-canvas, pixel-art-canvas...)
-    const canvas = document.querySelector<HTMLCanvasElement>("main canvas");
-    if (!canvas) return setStatus("No hay lienzo que exportar.");
     try {
       await downloadFile(
-        await exportImage(project, canvas),
+        await exportImage(project),
         `${fileName(project)}.png`,
         "image/png",
       );
@@ -96,7 +102,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   // Sin proyecto, el StartDialog vuelve a salir (Crear nuevo / Abrir guardado)
   const openOther = () => {
     onClose();
-    setProject(null);
+    leave(close); // avisa si hay cambios sin guardar
   };
 
   // ---------- Preferencias ----------
@@ -157,8 +163,8 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
             </IconButton>
           </div>
           <p className="text-xs text-muted">
-            «Nuevo / abrir otro» cierra este dibujo: guárdalo antes si no
-            quieres perder los cambios.
+            «Nuevo / abrir otro» cierra este dibujo. Si tiene cambios sin
+            guardar, te avisa antes.
           </p>
         </SectionPanel>
       )}

@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { usePathname } from "@router/router";
+import UnsavedDialog from "@components/ux/unsaved-dialog";
 import Home from "@pages/home/index";
 import Canvas from "@pages/canvas/index";
 import Vectorial from "@pages/vectorial/index";
@@ -16,5 +17,10 @@ export default function App() {
   // Ignora la barra final: /canvas/ === /canvas
   const pathname = usePathname().replace(/(.)\/$/, "$1");
   const Page = routes[pathname] ?? Home;
-  return <Page />;
+  return (
+    <>
+      <Page />
+      <UnsavedDialog />
+    </>
+  );
 }

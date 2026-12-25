@@ -39,7 +39,7 @@ Marca con `[x]` lo que se vaya terminando.
 - [x] En Pixel Art: voltear, girar y ampliar la zona seleccionada.
 
 ### Dibujo a mano
-- [ ] La goma de Canvas también borra lo bloqueado de su capa: es un trazo que tapa lo que hay debajo.
+- [x] La goma de Canvas respeta lo bloqueado.
 - [x] Más pinceles: aerógrafo, acuarela, tiza.
 - [x] Reconocer formas dibujadas a mano, en Canvas y Vectorial (círculo, flecha, estrella...).
 - [x] Simetría al dibujar y línea recta con Shift.

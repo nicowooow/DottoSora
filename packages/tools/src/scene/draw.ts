@@ -83,13 +83,44 @@ export function drawScene(ctx: CanvasRenderingContext2D, elements: SceneElement[
   }
   // Con goma se pinta en una capa aparte: si no, borraría también la hoja
   layer ??= document.createElement("canvas").getContext("2d")!;
-  layer.canvas.width = ctx.canvas.width; // cambiar el tamaño también la limpia
-  layer.canvas.height = ctx.canvas.height;
-  layer.setTransform(ctx.getTransform());
-  for (const el of elements) drawElement(layer, el);
+  for (const part of erasedParts(elements)) {
+    layer.canvas.width = ctx.canvas.width; // cambiar el tamaño también la limpia
+    layer.canvas.height = ctx.canvas.height;
+    layer.setTransform(ctx.getTransform());
+    for (const el of part) drawElement(layer, el);
 
-  ctx.save();
-  ctx.resetTransform();
-  ctx.drawImage(layer.canvas, 0, 0);
-  ctx.restore();
+    ctx.save();
+    ctx.resetTransform();
+    ctx.drawImage(layer.canvas, 0, 0);
+    ctx.restore();
+  }
+}
+
+/**
+ * Tramos seguidos a los que borran las mismas gomas, cada uno con las suyas. Sin
+ * nada que alguna goma respete (estaba bloqueado) sale uno solo, con todo.
+ */
+function erasedParts(elements: SceneElement[]): SceneElement[][] {
+  const erasers = elements.filter((el) => el.type === "stroke" && el.erase && el.spares);
+  if (erasers.length === 0) return [elements];
+  const sparedBy = new Map<string, string[]>();
+  for (const eraser of erasers) {
+    for (const id of (eraser.type === "stroke" && eraser.spares) || []) {
+      sparedBy.set(id, [...(sparedBy.get(id) ?? []), eraser.id]);
+    }
+  }
+  const parts: { key: string; spared: Set<string>; from: number; to: number }[] = [];
+  elements.forEach((el, i) => {
+    if (el.type === "stroke" && el.erase) return;
+    const ids = sparedBy.get(el.id) ?? [];
+    const key = ids.join();
+    const last = parts.at(-1);
+    if (last?.key === key) last.to = i;
+    else parts.push({ key, spared: new Set(ids), from: i, to: i });
+  });
+  return parts.map(({ spared, from, to }) =>
+    elements.filter((el, i) =>
+      el.type === "stroke" && el.erase ? i > from && !spared.has(el.id) : i >= from && i <= to,
+    ),
+  );
 }

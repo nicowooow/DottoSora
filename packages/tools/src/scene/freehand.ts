@@ -69,7 +69,11 @@ export function createFreehandTool(
     strokes.map(({ flip, base }) => ({ ...base, points: points.map(flip) }));
   const withElements = (host: ToolHost<SceneDoc>, elements: SceneDoc["elements"]): SceneDoc => {
     const doc = host.doc();
-    return { ...doc, elements: [...doc.elements, ...elements] };
+    const spares = erase ? doc.elements.filter((el) => el.locked).map((el) => el.id) : [];
+    const added = spares.length > 0
+      ? elements.map((el) => (el.type === "stroke" ? { ...el, spares } : el))
+      : elements;
+    return { ...doc, elements: [...doc.elements, ...added] };
   };
   const build = (host: ToolHost<SceneDoc>) => withElements(host, drawn());
   const reset = () => {

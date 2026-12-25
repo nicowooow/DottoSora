@@ -1,5 +1,6 @@
 // Seleccionar (rectángulo) y Lazo (forma libre): eligen, mueven, escalan y giran.
 // Solo cambia cómo se marca la zona.
+//   lo bloqueado solo se elige con un clic suelto: ni al marcar una zona ni con Shift
 //   clic = elegir · Shift = añadir/quitar · arrastrar = mover · Supr = borrar
 //   flechas = mover 1 px (con Shift, 10)
 //   cuadraditos de las esquinas = escalar (Shift = con/sin proporción)
@@ -52,6 +53,8 @@ export function createSelectionTool(
   let drag: Drag | null = null;
   let dragged = false;
   let zone: Point[] | null = null; // lo que se va marcando
+  /** Lo bloqueado que se pulsó: se elige solo si se suelta sin arrastrar */
+  let lockedHit: { id: string; at: Point } | null = null;
   let guides: SnapGuide[] = []; // a qué se ha pegado lo que se mueve
 
   const chosen = (doc: SceneDoc) => doc.elements.filter((e) => selection.ids.has(e.id));
@@ -70,6 +73,12 @@ export function createSelectionTool(
     const near = 8 / e.scale;
     if (distance(e.point, rotatePointOf(bounds, e.scale)) < near) return "rotate";
     return visibleGrips(bounds, e.scale).find((g) => distance(e.point, gripPoint(bounds, g)) < near) ?? null;
+  };
+
+  /** Sobre lo elegido, y se puede mover */
+  const onChosen = (e: ToolPointer, doc: SceneDoc) => {
+    const bounds = boundsIn(doc);
+    return bounds !== null && !allLocked(doc) && inRect(e.point, bounds);
   };
 
   /** El dibujo con el arrastre aplicado, y los elementos copiados */
@@ -130,6 +139,7 @@ export function createSelectionTool(
     down(e, host) {
       const doc = host.doc();
       dragged = false;
+      lockedHit = null;
 
       const grip = gripAt(e, doc);
       if (grip) {
@@ -143,31 +153,31 @@ export function createSelectionTool(
 
       // Lo bloqueado también se elige: si no, no se podría desbloquear
       const hit = topElementAt(doc, e.point, 6 / e.scale, { locked: true });
-      if (hit && e.shift) {
-        const next = new Set(selection.ids);
+      if (hit && !hit.locked && e.shift) {
+        const next = new Set(chosen(doc).filter((el) => !el.locked).map((el) => el.id));
         const remove = next.has(hit.id);
         for (const id of withGroups(doc, [hit.id])) remove ? next.delete(id) : next.add(id);
         selection.ids = next;
         host.redraw();
         return;
       }
-      const bounds = boundsIn(doc);
-      const onSelection = bounds !== null && !allLocked(doc) && inRect(e.point, bounds);
-      if (!onSelection && hit) selection.ids = withGroups(doc, [hit.id]);
+      const onSelection = onChosen(e, doc);
+      const free = hit && !hit.locked;
+      if (!onSelection && free) selection.ids = withGroups(doc, [hit.id]);
 
-      if (onSelection || hit) {
-        if (!allLocked(doc)) {
-          const { copy, snap } = host.style();
-          const others = doc.elements.filter((el) => !el.hidden && !selection.ids.has(el.id));
-          drag = {
-            kind: "move",
-            from: e.point,
-            copy,
-            bounds: boundsIn(doc)!,
-            targets: snap ? snapTargets(others, sheet) : null,
-          };
-        }
+      if (onSelection || free) {
+        const { copy, snap } = host.style();
+        const others = doc.elements.filter((el) => !el.hidden && !selection.ids.has(el.id));
+        drag = {
+          kind: "move",
+          from: e.point,
+          copy,
+          bounds: boundsIn(doc)!,
+          targets: snap ? snapTargets(others, sheet) : null,
+        };
       } else {
+        // Encima de lo bloqueado también se puede empezar a marcar una zona
+        if (hit && !e.shift) lockedHit = { id: hit.id, at: e.point };
         if (!e.shift) selection.ids = new Set();
         zone = [e.point, e.point];
       }
@@ -178,11 +188,13 @@ export function createSelectionTool(
         dragged ||= distance(drag.from, e.point) > 0;
         if (dragged) host.preview(apply(e, host).doc);
       } else if (zone) {
+        if (lockedHit && distance(lockedHit.at, e.point) > 4 / e.scale) lockedHit = null;
         zone = area === "lasso" ? [...zone, e.point] : [zone[0], e.point];
         host.redraw();
       } else if (!pressed) {
         const grip = gripAt(e, host.doc());
-        const cursor = grip === null ? "default" : grip === "rotate" ? "grab" : grip.cursor;
+        const cursor =
+          grip === "rotate" ? "rotate" : grip ? grip.cursor : onChosen(e, host.doc()) ? "move" : "default";
         if (cursor !== tool.cursor) {
           tool.cursor = cursor;
           host.redraw();
@@ -196,21 +208,24 @@ export function createSelectionTool(
         // Sigue elegida la copia
         if (added.length > 0) selection.ids = new Set(added.map((el) => el.id));
       }
-      if (zone) {
+      if (lockedHit) {
+        selection.ids = withGroups(host.doc(), [lockedHit.id]);
+      } else if (zone) {
         const points = zone;
         const { contain } = host.style();
         const found = host.doc().elements.filter((el) => inZone(el, points, contain));
-        selection.ids = withGroups(host.doc(), [...selection.ids, ...found.map((el) => el.id)]);
+        selection.ids = withGroups(host.doc(), [
+          ...chosen(host.doc()).filter((el) => !el.locked || found.length === 0).map((el) => el.id),
+          ...found.map((el) => el.id),
+        ]);
       }
+      lockedHit = null;
       drag = null;
       zone = null;
       guides = [];
       host.redraw();
     },
-    holds(e, host) {
-      const bounds = boundsIn(host.doc());
-      return bounds !== null && (inRect(e.point, bounds) || gripAt(e, host.doc()) !== null);
-    },
+    holds: (e, host) => onChosen(e, host.doc()) || gripAt(e, host.doc()) !== null,
     key(key, host, shift) {
       const doc = host.doc();
       if (selection.ids.size === 0 || allLocked(doc)) return false;
@@ -228,6 +243,7 @@ export function createSelectionTool(
       return true;
     },
     cancel(host) {
+      lockedHit = null;
       const active = drag !== null || zone !== null || selection.ids.size > 0;
       // A medio arrastrar: vuelve a su sitio pero sigue seleccionado
       if (!drag) selection.ids = new Set();
@@ -238,6 +254,7 @@ export function createSelectionTool(
       return active;
     },
     leave(host) {
+      lockedHit = null;
       selection.ids = new Set();
       drag = null;
       zone = null;

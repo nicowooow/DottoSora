@@ -23,6 +23,8 @@ export type StrokeElement = Stroke & ElementBase & {
   type: "stroke";
   /** Trazo de goma: borra lo que tiene debajo en vez de pintar */
   erase?: boolean;
+  /** De una goma: ids de lo que estaba bloqueado al pasarla, que no borra */
+  spares?: string[];
 };
 export type TextElement = ElementBase & Rotated & {
   type: "text";
@@ -92,11 +94,15 @@ export const removeElements = (doc: SceneDoc, ids: Set<string>): SceneDoc =>
     : doc;
 
 // ---------- Grupos ----------
-/** Los ids y todos los que estén en su mismo grupo */
+/**
+ * Los ids y todos los de su mismo grupo, sin mezclar bloqueados con libres: así
+ * lo bloqueado no se cuela al elegir el resto.
+ */
 export function withGroups(doc: SceneDoc, ids: Iterable<string>): Set<string> {
   const out = new Set(ids);
-  const groups = new Set(doc.elements.filter((el) => el.group && out.has(el.id)).map((el) => el.group));
-  for (const el of doc.elements) if (el.group && groups.has(el.group)) out.add(el.id);
+  const keyOf = (el: SceneElement) => `${el.group} ${el.locked ?? false}`;
+  const groups = new Set(doc.elements.filter((el) => el.group && out.has(el.id)).map(keyOf));
+  for (const el of doc.elements) if (el.group && groups.has(keyOf(el))) out.add(el.id);
   return out;
 }
 
@@ -107,10 +113,13 @@ export function copyElements(elements: SceneElement[], dx: number, dy: number): 
     if (!groups.has(old)) groups.set(old, newId());
     return groups.get(old);
   };
+  const ids = new Map(elements.map((el) => [el.id, newId()]));
   return elements.map((el) => ({
     ...translate(el, dx, dy),
-    id: newId(),
+    id: ids.get(el.id)!,
     locked: false,
+    // Las gomas copiadas respetan a las copias de lo que respetaban
+    ...(el.type === "stroke" && el.spares && { spares: el.spares.map((id) => ids.get(id) ?? id) }),
     ...(el.group && { group: groupOf(el.group) }),
   }));
 }

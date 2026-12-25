@@ -22,10 +22,11 @@ import { isDesktop } from "@utils/desktop";
 import FolderButton from "./folder-button";
 import MaterialsPanel from "./materials-panel";
 import ProjectCard, { DeletedCard, type FolderOption } from "./project-card";
+import ShortcutsPanel from "./shortcuts-panel";
 import WebImport from "./web-import";
 
 /** Qué se está viendo. id null = fuera de carpetas */
-type View = { kind: "folder"; id: string | null } | { kind: "recent" } | { kind: "materials" } | { kind: "trash" };
+type View = { kind: "folder"; id: string | null } | { kind: "recent" } | { kind: "materials" } | { kind: "shortcuts" } | { kind: "trash" };
 const ROOT: View = { kind: "folder", id: null };
 
 const SORTS = {
@@ -93,7 +94,7 @@ export default function ProjectGallery({
     .sort((a, b) => b.deletedAt! - a.deletedAt!);
 
   const visible =
-    view.kind === "materials"
+    view.kind === "materials" || view.kind === "shortcuts"
       ? []
       : view.kind === "trash"
       ? deleted
@@ -271,6 +272,8 @@ export default function ProjectGallery({
       ? "Recientes"
       : view.kind === "materials"
         ? "Materiales"
+        : view.kind === "shortcuts"
+        ? "Atajos"
         : view.kind === "trash"
         ? "Papelera"
         : `Dibujos de ${MODE_LABELS[mode]}`;
@@ -359,6 +362,14 @@ export default function ProjectGallery({
                   pathSpray="/svg/tools.svg"
                   active={view.kind === "materials"}
                   onOpen={() => setView({ kind: "materials" })}
+                />
+                <FolderButton
+                  row
+                  name="Atajos"
+                  icon="sliders-horizontal"
+                  pathSpray="/svg/actions.svg"
+                  active={view.kind === "shortcuts"}
+                  onOpen={() => setView({ kind: "shortcuts" })}
                 />
                 <FolderButton
                   row
@@ -481,6 +492,8 @@ export default function ProjectGallery({
 
                   {view.kind === "materials" ? (
                     <MaterialsPanel mode={mode} />
+                  ) : view.kind === "shortcuts" ? (
+                    <ShortcutsPanel mode={mode} />
                   ) : visible.length > 0 ? (
                     <ul className={grid}>
                       {visible.map((p) =>
@@ -526,7 +539,7 @@ export default function ProjectGallery({
                   )}
                 </div>
 
-                {view.kind !== "trash" && view.kind !== "materials" && (
+                {view.kind !== "trash" && view.kind !== "materials" && view.kind !== "shortcuts" && (
                   <div className="dialog-box [--dialog-bg:var(--color-deep)] [--dialog-border:var(--color-ocean)] absolute! bottom-5 left-1/2 -translate-x-1/2 flex items-stretch">
                     <button
                       type="button"

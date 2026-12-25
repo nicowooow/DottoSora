@@ -1,19 +1,13 @@
-// Lo común a las 3 páginas de dibujo. Cada una solo dice su modo y herramientas.
+// Lo común a las 3 páginas de dibujo. Cada una solo dice su modo.
 import { useState } from "react";
 import Layout from "@layouts/layout";
 import { useProject } from "@/context/project-context";
-import type { ToolId } from "@/drawing/tool-items";
+import { MODE_TOOLS } from "@/drawing/tool-items";
 import type { Mode } from "@/project/types";
 import ProjectGallery from "@components/gallery/project-gallery";
 import DrawingWorkspace from "./drawing-workspace";
 
-export default function DrawingPage({
-  mode,
-  toolIds,
-}: {
-  mode: Mode;
-  toolIds: ToolId[];
-}) {
+export default function DrawingPage({ mode }: { mode: Mode }) {
   const { project, session } = useProject();
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -24,7 +18,7 @@ export default function DrawingPage({
         <DrawingWorkspace
           key={session}
           project={project}
-          toolIds={toolIds}
+          toolIds={MODE_TOOLS[mode]}
           onOpenMenu={() => setMenuOpen(true)}
         />
       )}

@@ -18,6 +18,7 @@ import {
 import { imageToCells, readImage, textToCells } from "@/drawing/external-content";
 import { createProjectEditor } from "@/drawing/create-project-editor";
 import { RULER_SIZE } from "@/drawing/guides";
+import { ACTIONS, useShortcutKeys } from "@/settings/shortcuts";
 import { loadToolSettings, saveToolSettings, toolSetups } from "@/settings/tool-settings";
 import { PIXEL_MAX_SIZE } from "@/drawing/setting-controls";
 import { TOOL_ITEMS, type ToolId } from "@/drawing/tool-items";
@@ -147,8 +148,10 @@ export default function DrawingWorkspace({
   // Después de setTool: al cambiar, la pluma termina su curva con sus propios ajustes
   useEffect(() => editor.setStyle(style), [editor, style]);
 
+  const keys = useShortcutKeys();
   const items = toolIds.map((id) => ({
     ...TOOL_ITEMS[id],
+    shortcut: keys[id],
     tool: () => (id === "color" ? setColorOpen((open) => !open) : setToolId(id)),
   }));
 
@@ -257,16 +260,16 @@ export default function DrawingWorkspace({
     ...items,
     ...(
       [
-        ["=", "Más grosor", () => changeSize(1)],
-        ["-", "Menos grosor", () => changeSize(-1)],
-        ["Mod+A", "Elegir todo", selectAll],
-        ["Mod+C", "Copiar", copy],
-        ["Mod+X", "Cortar", cut],
-        ["Mod+D", "Duplicar", () => chosen?.duplicate()],
-        ["Mod+G", "Agrupar", () => objects?.group()],
-        ["Mod+Shift+G", "Desagrupar", () => objects?.ungroup()],
+        ["thicker", () => changeSize(1)],
+        ["thinner", () => changeSize(-1)],
+        ["selectAll", selectAll],
+        ["copy", copy],
+        ["cut", cut],
+        ["duplicate", () => chosen?.duplicate()],
+        ["group", () => objects?.group()],
+        ["ungroup", () => objects?.ungroup()],
       ] as const
-    ).map(([shortcut, title, tool]) => ({ shortcut, title, tool, icon: "" })),
+    ).map(([id, tool]) => ({ shortcut: keys[id], title: ACTIONS[id].title, tool, icon: "" })),
   ]);
 
   // Supr, Enter... son de la herramienta activa (borrar selección, acabar curva)

@@ -5,6 +5,7 @@ import { useProject } from "@/context/project-context";
 import { SETTING_CONTROLS, settingChange } from "@/drawing/setting-controls";
 import { canReadHandwriting, readHandwriting } from "@/drawing/handwriting";
 import { useMaterials } from "@/materials/library";
+import { shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
 import FormOptions from "../ui/form-options";
@@ -47,6 +48,7 @@ export default function ObjectPanel({
     editor.subscribe,
     objects.state,
   );
+  const shortcuts = useShortcutKeys();
   const [unread, setUnread] = useState(false);
   const { project } = useProject();
   const brushes = useMaterials("brush", project?.mode);
@@ -61,7 +63,7 @@ export default function ObjectPanel({
           Elige algo del dibujo para ver sus opciones. Con Shift añades más.
         </p>
         <ActionRow>
-          <Action title="Ctrl+A" onClick={objects.selectAll}>Elegir todo</Action>
+          <Action title={shortcutLabel(shortcuts.selectAll)} onClick={objects.selectAll}>Elegir todo</Action>
           <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
         </ActionRow>
         {showAll}
@@ -89,12 +91,12 @@ export default function ObjectPanel({
           {locked ? "Desbloquear" : "Bloquear"}
         </Action>
         <Action onClick={objects.hide}>Ocultar</Action>
-        <Action title="Ctrl+C" onClick={onCopy}>Copiar</Action>
+        <Action title={shortcutLabel(shortcuts.copy)} onClick={onCopy}>Copiar</Action>
         <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
-        <Action title="Ctrl+D" onClick={objects.duplicate}>Duplicar</Action>
+        <Action title={shortcutLabel(shortcuts.duplicate)} onClick={objects.duplicate}>Duplicar</Action>
         <Action title="Supr" onClick={objects.remove} disabled={locked}>Eliminar</Action>
-        {units > 1 && <Action title="Ctrl+G" onClick={objects.group}>Agrupar</Action>}
-        {grouped && <Action title="Ctrl+Shift+G" onClick={objects.ungroup}>Desagrupar</Action>}
+        {units > 1 && <Action title={shortcutLabel(shortcuts.group)} onClick={objects.group}>Agrupar</Action>}
+        {grouped && <Action title={shortcutLabel(shortcuts.ungroup)} onClick={objects.ungroup}>Desagrupar</Action>}
         {convertible && !locked && (
           <Action title="Para mover sus puntos con Editar nodos" onClick={objects.convertToCurve}>
             Convertir en curva

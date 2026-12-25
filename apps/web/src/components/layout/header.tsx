@@ -1,4 +1,5 @@
 import type { Editor, Layers } from "@dottosora/tools";
+import { ACTIONS, useShortcutKeys, type ActionId } from "@/settings/shortcuts";
 import { useShortcuts } from "@utils/select-shortcut";
 import { navigate } from "@router/router";
 import Menu from "../ux/menu";
@@ -62,47 +63,23 @@ export default function Header({
       navigate("/");
     });
 
-  const topActions: ItemsMenu[] = [
-    { tool: undo, icon: "undo-2", title: "Deshacer", shortcut: "Mod+Z" },
-    { tool: redo, icon: "redo-2", title: "Rehacer", shortcut: "Mod+Shift+Z" },
-    { tool: zoomIn, icon: "zoom-in", title: "Acercar", shortcut: "Mod+=" },
-    { tool: zoomOut, icon: "zoom-out", title: "Alejar", shortcut: "Mod+-" },
-    {
-      tool: onToggleLayers,
-      active: layersOn,
-      icon: "layers",
-      title: "Capas",
-      shortcut: "Shift+C",
-    },
-    {
-      tool: onToggleGrid,
-      active: gridOn,
-      icon: "grid-3x3",
-      title: "Cuadrícula",
-      shortcut: "Mod+'",
-    },
-    {
-      tool: onToggleRuler,
-      active: rulerOn,
-      icon: "ruler",
-      title: "Regla",
-      shortcut: "Shift+R",
-    },
-    {
-      tool: onToggleToolPanel,
-      icon: "sliders-horizontal",
-      title: "Ajustes de la herramienta",
-      shortcut: "S",
-    },
-    { tool: onImport, icon: "upload", title: "Importar", shortcut: "Mod+I" },
-    { tool: onExport, icon: "download", title: "Exportar", shortcut: "Mod+E" },
-    {
-      tool: openSettings,
-      icon: "settings",
-      title: "Ajustes",
-      shortcut: "Mod+,",
-    },
-    { tool: goHome, icon: "house", title: "Inicio", shortcut: null },
+  const keys = useShortcutKeys();
+  const action = (id: ActionId, icon: string, tool: () => void, active?: boolean): ItemsMenu => ({
+    tool, icon, active, title: ACTIONS[id].title, shortcut: keys[id],
+  });
+  const topActions = [
+    action("undo", "undo-2", undo),
+    action("redo", "redo-2", redo),
+    action("zoomIn", "zoom-in", zoomIn),
+    action("zoomOut", "zoom-out", zoomOut),
+    action("layers", "layers", onToggleLayers, layersOn),
+    action("grid", "grid-3x3", onToggleGrid, gridOn),
+    action("ruler", "ruler", onToggleRuler, rulerOn),
+    action("toolPanel", "sliders-horizontal", onToggleToolPanel),
+    action("import", "upload", onImport),
+    action("export", "download", onExport),
+    action("settings", "settings", openSettings),
+    action("home", "house", goHome),
   ];
 
   useShortcuts(topActions);

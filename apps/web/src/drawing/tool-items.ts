@@ -1,6 +1,8 @@
 // Icono, nombre y atajo de cada herramienta. Lo que HACE cada una está en
-// packages/tools; aquí solo cómo se ve en el menú. Cada página elige las suyas.
+// packages/tools; aquí solo cómo se ve en el menú y cuáles tiene cada modo.
+// El atajo es el de fábrica: el que vale lo dice settings/shortcuts.ts.
 import type { ItemsMenu } from "@components/types/items-menu";
+import type { Mode } from "@/project/types";
 
 export const TOOL_ITEMS = {
   select: { icon: "mouse-pointer-2", title: "Seleccionar", shortcut: "V" },
@@ -26,3 +28,18 @@ export const TOOL_ITEMS = {
 } satisfies Record<string, Omit<ItemsMenu, "tool">>;
 
 export type ToolId = keyof typeof TOOL_ITEMS;
+
+export const MODE_TOOLS: Record<Mode, ToolId[]> = {
+  canvas: [
+    "select", "lasso", "hand", "pencil", "pen", "brush", "highlighter", "eraser",
+    "fill", "eyedropper", "color", "line", "rect", "ellipse", "text",
+  ],
+  vectorial: [
+    "select", "lasso", "hand", "pencil", "pen", "brush", "highlighter", "eraser",
+    "fill", "bezier", "nodes", "eyedropper", "color", "line", "rect", "ellipse", "polygon", "text",
+  ],
+  "pixel-art": [
+    "select", "lasso", "hand", "pencil", "eraser", "shade", "fill", "eyedropper", "color",
+    "line", "rect", "ellipse",
+  ],
+};

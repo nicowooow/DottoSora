@@ -2,6 +2,7 @@
 import { useSyncExternalStore } from "react";
 import type { Editor, PixelObjects } from "@dottosora/tools";
 import { Field } from "../forms/fields";
+import { shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
 import { Action, ActionRow } from "../ui/action";
 
 export default function PixelPanel({
@@ -19,6 +20,7 @@ export default function PixelPanel({
   onPaste: () => void;
 }) {
   const bounds = useSyncExternalStore(editor.subscribe, pixels.bounds);
+  const shortcuts = useShortcutKeys();
 
   if (!bounds) {
     return (
@@ -27,7 +29,7 @@ export default function PixelPanel({
           Marca una zona del dibujo para ver sus opciones.
         </p>
         <ActionRow>
-          <Action title="Ctrl+A" onClick={pixels.selectAll}>Marcar todo</Action>
+          <Action title={shortcutLabel(shortcuts.selectAll)} onClick={pixels.selectAll}>Marcar todo</Action>
           <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
         </ActionRow>
       </>
@@ -39,9 +41,9 @@ export default function PixelPanel({
         Zona de {bounds.width} × {bounds.height}. Las flechas la mueven.
       </p>
       <ActionRow>
-        <Action title="Ctrl+C" onClick={onCopy}>Copiar</Action>
+        <Action title={shortcutLabel(shortcuts.copy)} onClick={onCopy}>Copiar</Action>
         <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
-        <Action title="Ctrl+D" onClick={pixels.duplicate}>Duplicar</Action>
+        <Action title={shortcutLabel(shortcuts.duplicate)} onClick={pixels.duplicate}>Duplicar</Action>
         <Action title="Supr" onClick={pixels.remove}>Eliminar</Action>
       </ActionRow>
       <Field label="Transformar" group>

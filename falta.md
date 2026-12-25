@@ -69,7 +69,7 @@ Marca con `[x]` lo que se vaya terminando.
 ## 4. Comodidad
 
 - [ ] **Tablet y móvil**: zoom y mover con dos dedos. Hoy solo hay rueda y clic central.
-- [ ] **Lista de atajos** dentro de la app (`?`).
+- [x] Lista de atajos dentro de la app, y poder cambiarlos (Extras → Atajos).
 - [ ] Ver el porcentaje de zoom, con botones para ajustar a pantalla y 100 %.
 - [x] Galería por modo: carpetas, recientes, papelera, renombrar, mover y duplicar.
 - [ ] Galería: buscar, agrupar por fecha, mover carpetas y elegir varios dibujos a la vez.

@@ -14,6 +14,7 @@ import {
 import type { Material, MaterialKind } from "@/materials/types";
 import { MODE_LABELS } from "@/project/presets";
 import type { Mode } from "@/project/types";
+import { shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
 
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3";
 const title = "font-silk text-ice";
@@ -30,6 +31,8 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
   const brushes = useMaterials("brush", mode);
   const fonts = useMaterials("font", mode);
   const images = useMaterials("image", mode);
+  const importKey = shortcutLabel(useShortcutKeys().import);
+  const importHint = `Importar${importKey && ` (${importKey})`}`;
   const [scope, setScope] = useState<"mode" | "all">("mode");
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   /** Fuentes instaladas; null = sin buscar todavía */
@@ -235,7 +238,7 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
             ])
           }
         />
-        <p className="text-xs text-muted">Para usarlas en un dibujo: Importar (Ctrl+I).</p>
+        <p className="text-xs text-muted">Para usarlas en un dibujo: {importHint}.</p>
         <ul className={grid}>
           {images.map((m) => (
             <Card key={m.id} {...cardProps(m)}>

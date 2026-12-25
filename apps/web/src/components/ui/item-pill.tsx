@@ -1,5 +1,6 @@
 import "@styles/items-pill.css";
 import UseSvg from "@components/ui/use-svg";
+import { shortcutLabel } from "@/settings/shortcuts";
 import type { ItemsMenu } from "../types/items-menu";
 
 type ItemPillProps = {
@@ -39,7 +40,7 @@ export const ItemPill = ({
           className="size-6 clic-btn"
         />
         <span className={`shortcut ${positionMenu} text-sm`}>
-          {item.shortcut}
+          {shortcutLabel(item.shortcut)}
         </span>
       </button>
     </div>

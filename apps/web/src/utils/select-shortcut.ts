@@ -6,7 +6,7 @@ import type { ItemsMenu } from "@components/types/items-menu";
 
 /** "+" vale como "=": en el teclado español Ctrl y + están sin Shift */
 const sameKey = (pressed: string, key: string) =>
-  pressed === key || (key === "=" && pressed === "+");
+  pressed === key || (key === "=" && pressed === "+") || (key === "espacio" && pressed === " ");
 
 /** ¿El evento coincide EXACTAMENTE con el atajo? ("L" no salta con Shift+L) */
 export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {

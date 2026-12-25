@@ -2,6 +2,7 @@
 // Las usan los formularios de "nuevo proyecto".
 import "@styles/dialog.css";
 import "@styles/color-pill.css";
+import "@styles/select.css";
 import { useId, type ReactNode } from "react";
 
 const labelClass = "font-silk text-xs text-muted";
@@ -73,7 +74,7 @@ export function Select<T extends string>({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value as T)}
-      className={inputClass}
+      className="px-select"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>

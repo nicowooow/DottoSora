@@ -1,0 +1,107 @@
+/* <select> con el aspecto de DottoSora: el cuadro, la lista y las opciones.
+   La lista solo se puede cambiar con "base-select" (Chrome, Edge y la app de
+   escritorio). En los demás navegadores cambia el cuadro y la lista es la suya. */
+@layer components {
+  .px-select {
+    appearance: none;
+    cursor: pointer;
+    padding: 0.35rem 2rem 0.35rem 0.6rem;
+    border: 2px solid var(--color-deep);
+    outline: none;
+    color: var(--color-ice);
+    background: var(--color-night)
+      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' shape-rendering='crispEdges'%3E%3Cpath fill='%235fe6f0' d='M0 0h10v2H8v2H6v2H4V4H2V2H0z'/%3E%3C/svg%3E")
+      no-repeat right 0.65rem center;
+
+    &:hover {
+      border-color: var(--color-ocean);
+    }
+    &:focus-visible {
+      border-color: var(--color-glow);
+    }
+    /* Aparte: un navegador sin ":open" ignoraría también la de arriba */
+    &:open {
+      border-color: var(--color-glow);
+    }
+    &:disabled {
+      cursor: not-allowed;
+      opacity: 0.4;
+    }
+    & option {
+      background: var(--color-night);
+      color: var(--color-foam);
+    }
+
+    @supports (appearance: base-select) {
+      &,
+      &::picker(select) {
+        appearance: base-select;
+      }
+      &::picker-icon {
+        display: none; /* ya está la flecha del fondo */
+      }
+      &::picker(select) {
+        margin-block: 4px;
+        padding: 4px;
+        max-height: 18rem;
+        border: 2px solid var(--color-ocean);
+        border-radius: 0;
+        background: var(--color-night);
+        color: var(--color-foam);
+      }
+      & option {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.4rem 0.75rem 0.4rem 0.5rem;
+        cursor: pointer;
+        outline: none;
+        background: transparent;
+      }
+      & option:is(:hover, :focus-visible) {
+        background: var(--color-navy);
+        color: var(--color-ice);
+      }
+      & option:checked {
+        background: var(--color-deep);
+        color: var(--color-ice);
+      }
+      /* Cuadradito en vez del ✓. En las demás ocupa el sitio, para alinearlas */
+      & option::checkmark {
+        content: "";
+        width: 6px;
+        height: 6px;
+        flex: none;
+        background: var(--color-glow);
+      }
+    }
+  }
+
+  /* Los otros controles que el navegador pinta a su manera */
+  .px-color {
+    height: 2.5rem;
+    width: 100%;
+    padding: 4px;
+    cursor: pointer;
+    outline: none;
+    background: var(--color-night);
+    border: 2px solid var(--color-deep);
+    &:hover {
+      border-color: var(--color-ocean);
+    }
+    &:focus-visible {
+      border-color: var(--color-glow);
+    }
+    &::-webkit-color-swatch-wrapper {
+      padding: 0;
+    }
+    &::-webkit-color-swatch {
+      border: 0;
+      border-radius: 0;
+    }
+    &::-moz-color-swatch {
+      border: 0;
+      border-radius: 0;
+    }
+  }
+}

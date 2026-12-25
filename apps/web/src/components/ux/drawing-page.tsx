@@ -4,8 +4,8 @@ import Layout from "@layouts/layout";
 import { useProject } from "@/context/project-context";
 import type { ToolId } from "@/drawing/tool-items";
 import type { Mode } from "@/project/types";
+import ProjectGallery from "@components/gallery/project-gallery";
 import DrawingWorkspace from "./drawing-workspace";
-import StartDialog from "./start-dialog";
 
 export default function DrawingPage({
   mode,
@@ -28,7 +28,7 @@ export default function DrawingPage({
           onOpenMenu={() => setMenuOpen(true)}
         />
       )}
-      <StartDialog
+      <ProjectGallery
         mode={mode}
         menuOpen={menuOpen}
         onMenuClose={() => setMenuOpen(false)}

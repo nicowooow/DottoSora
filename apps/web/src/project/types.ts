@@ -2,8 +2,7 @@
 // Hay un tipo por modo; "mode" dice cuál es (unión discriminada):
 //   if (project.mode === "pixel-art") → TypeScript ya sabe que tiene .palette
 
-import type { Cell, PixelGrid } from "@dottosora/pixel";
-import type { SceneElement } from "@dottosora/tools";
+import type { PixelContent, PixelLayer, SceneElement, SceneLayer } from "@dottosora/tools";
 
 export type Mode = "canvas" | "vectorial" | "pixel-art";
 
@@ -18,12 +17,17 @@ export type PaletteId = "free" | "dottosora" | "pico-8" | "game-boy" | "cga";
 export type Sheet = {
   kind: SheetKind;
   /**
-   * Infinito: color de todo el lienzo (luego se cambia con el bote de pintura).
-   * Normal: color de la hoja; lo de fuera usa el color de Ajustes (colorPage).
+   * Infinito: color de todo el lienzo.
+   * Normal: color de la hoja; lo de fuera es outside.
    * "transparent" solo en Pixel Art.
    */
   color: string;
+  /** Lo de alrededor de la hoja. Para leerlo: outsideColor() */
+  outside?: string;
 };
+
+/** Qué ayudas están puestas */
+export type GuidesShown = { grid: boolean; ruler: boolean };
 
 /** Tamaño de la hoja en Canvas y Vectorial (solo se usa con hoja normal) */
 export type SheetSize = {
@@ -40,13 +44,33 @@ type ProjectBase = {
   createdAt: number;
   updatedAt: number;
   sheet: Sheet;
+  /** Sin valor = todavía no se han tocado */
+  guides?: GuidesShown;
+  /** Carpeta de la galería. Sin valor, o una que ya no existe = fuera de carpetas */
+  folderId?: string | null;
+  openedAt?: number;
+  /** Está en la papelera desde ese momento */
+  deletedAt?: number;
+};
+
+/** Carpeta de la galería. Cada modo tiene las suyas */
+export type Folder = {
+  id: string;
+  mode: Mode;
+  name: string;
+  notes: string;
+  /** Carpeta que la contiene; null = ninguna */
+  parentId: string | null;
+  createdAt: number;
 };
 
 export type CanvasProject = ProjectBase & {
   mode: "canvas";
   size: SheetSize;
   colorProfile: ColorProfile;
-  /** Lo dibujado. Sin valor = todavía nada */
+  /** Lo dibujado, de la capa de abajo a la de arriba. Sin valor = todavía nada */
+  layers?: SceneLayer[];
+  /** Lo dibujado antes de haber capas. Al cambiar algo pasa a layers */
   content?: SceneElement[];
 };
 
@@ -59,6 +83,7 @@ export type VectorialProject = ProjectBase & {
   gridSpacing: number;
   /** Escala del dibujo, ej. "1:1", "1:100" */
   scale: string;
+  layers?: SceneLayer[];
   content?: SceneElement[];
 };
 
@@ -73,8 +98,8 @@ export type PixelArtProject = ProjectBase & {
   tileSize: number | null;
   /** null = imagen fija */
   animation: { frames: number; fps: number } | null;
-  /** origin = celda del dibujo donde empieza la cuadrícula (lienzo infinito) */
-  content?: { grid: PixelGrid; origin: Cell };
+  layers?: PixelLayer[];
+  content?: PixelContent;
 };
 
 export type Project = CanvasProject | VectorialProject | PixelArtProject;

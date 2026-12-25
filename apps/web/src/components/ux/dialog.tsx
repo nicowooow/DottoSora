@@ -25,6 +25,8 @@ type DialogProps = {
    * Ojo: deja "m-auto" si quieres que siga centrado.
    */
   className?: string;
+  /** Sin caja, título ni botones: solo children (ej. a pantalla completa) */
+  bare?: boolean;
   /** Cerrar al hacer clic fuera de la caja (por defecto sí) */
   closeOnBackdrop?: boolean;
 };
@@ -45,6 +47,7 @@ export default function Dialog({
   className = "m-auto bg-transparent text-fg backdrop:bg-abyss/10",
   closeOnBackdrop = true,
   dismissible = true,
+  bare = false,
 }: DialogProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
@@ -82,7 +85,7 @@ export default function Dialog({
       }}
       className={className}
     >
-      <div className="p-6 dialog-box flex flex-col gap-4">
+      {bare ? children : <div className="p-6 dialog-box flex flex-col gap-4">
         {title && <h2 className="mb-3 font-silk">{title}</h2>}
         {children}
         {/* Botones de abajo: solo si hay alguno que mostrar */}
@@ -111,7 +114,7 @@ export default function Dialog({
             )}
           </div>
         )}
-      </div>
+      </div>}
     </dialog>
   );
 }

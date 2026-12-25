@@ -2,23 +2,44 @@
 // ¿Por qué no localStorage? Solo admite ~5 MB y texto; los dibujos
 // (trazos, píxeles, imágenes) pueden pesar mucho más. IndexedDB guarda
 // objetos tal cual y aguanta cientos de MB.
-import type { Mode, Project } from "@/project/types";
+import type { Folder, Mode, Project } from "@/project/types";
 
 const DB_NAME = "dottosora";
-const DB_VERSION = 1;
-const STORE = "projects";
+const DB_VERSION = 2; // 2: carpetas
+const PROJECTS = "projects";
+const FOLDERS = "folders";
 
-/** Abre la base de datos (la crea la primera vez) */
+let connection: Promise<IDBDatabase> | null = null;
+
+/** Abre la base de datos (la crea la primera vez). Una sola conexión para todo */
 function openDb(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
+  connection ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     // Solo se ejecuta al crearla o al subir DB_VERSION
     request.onupgradeneeded = () => {
-      request.result.createObjectStore(STORE, { keyPath: "id" });
+      for (const name of [PROJECTS, FOLDERS]) {
+        if (!request.result.objectStoreNames.contains(name)) {
+          request.result.createObjectStore(name, { keyPath: "id" });
+        }
+      }
     };
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      // Otra pestaña con una versión más nueva: se le deja paso
+      db.onversionchange = () => {
+        db.close();
+        connection = null;
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
+    // Otra pestaña sigue con la versión anterior
+    request.onblocked = () => reject(new Error("blocked"));
+  }).catch((error: unknown) => {
+    connection = null; // que se pueda volver a intentar
+    throw error;
   });
+  return connection;
 }
 
 /** IndexedDB usa eventos; esto lo convierte en una Promise para usar await */
@@ -29,24 +50,63 @@ function done<T>(request: IDBRequest<T>): Promise<T> {
   });
 }
 
-async function store(mode: IDBTransactionMode) {
+async function store(name: string, mode: IDBTransactionMode) {
   const db = await openDb();
-  return db.transaction(STORE, mode).objectStore(STORE);
+  return db.transaction(name, mode).objectStore(name);
 }
 
-/** Guarda (o sobrescribe si ya existe ese id) */
+// ---------- Dibujos ----------
+
+/**
+ * Guarda (o sobrescribe si ya existe ese id). La carpeta es la que diga la base
+ * de datos: pudo cambiarse en la galería con el dibujo abierto.
+ */
 export async function saveProject(project: Project) {
-  await done((await store("readwrite")).put(project));
+  const projects = await store(PROJECTS, "readwrite");
+  const stored = (await done(projects.get(project.id))) as Project | undefined;
+  const { folderId, openedAt } = stored ?? project;
+  await done(projects.put({ ...project, folderId, openedAt, deletedAt: undefined }));
 }
 
-/** Lista los proyectos guardados, del más reciente al más antiguo */
-export async function listProjects(mode?: Mode): Promise<Project[]> {
-  const all = (await done((await store("readonly")).getAll())) as Project[];
+/** Cambia solo parte del guardado. Si no está guardado, no hace nada */
+export async function updateProject(
+  id: string,
+  change: Partial<Pick<Project, "name" | "guides" | "folderId" | "openedAt" | "deletedAt">>,
+) {
+  const projects = await store(PROJECTS, "readwrite");
+  const stored = (await done(projects.get(id))) as Project | undefined;
+  if (stored) await done(projects.put({ ...stored, ...change }));
+}
+
+/** Lista los dibujos, del más reciente al más antiguo. Sin la papelera, salvo que se pida */
+export async function listProjects({
+  mode,
+  withDeleted = false,
+}: { mode?: Mode; withDeleted?: boolean } = {}): Promise<Project[]> {
+  const all = (await done((await store(PROJECTS, "readonly")).getAll())) as Project[];
   return all
-    .filter((p) => !mode || p.mode === mode)
+    .filter((p) => (!mode || p.mode === mode) && (withDeleted || !p.deletedAt))
     .sort((a, b) => b.updatedAt - a.updatedAt);
 }
 
-export async function deleteProject(id: string) {
-  await done((await store("readwrite")).delete(id));
+/** Borra para siempre. Para la papelera: updateProject con deletedAt */
+export async function deleteProjects(ids: string[]) {
+  const projects = await store(PROJECTS, "readwrite");
+  await Promise.all(ids.map((id) => done(projects.delete(id))));
+}
+
+// ---------- Carpetas ----------
+
+export async function listFolders(mode: Mode): Promise<Folder[]> {
+  const all = (await done((await store(FOLDERS, "readonly")).getAll())) as Folder[];
+  return all.filter((f) => f.mode === mode);
+}
+
+export async function saveFolder(folder: Folder) {
+  await done((await store(FOLDERS, "readwrite")).put(folder));
+}
+
+export async function deleteFolders(ids: string[]) {
+  const folders = await store(FOLDERS, "readwrite");
+  await Promise.all(ids.map((id) => done(folders.delete(id))));
 }

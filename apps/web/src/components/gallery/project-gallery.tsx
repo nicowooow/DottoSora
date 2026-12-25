@@ -146,12 +146,13 @@ export default function ProjectGallery({
     });
   };
 
-  // Esc retrocede un paso: menú → formulario → dibujo abierto → carpeta de fuera → inicio
+  // Esc retrocede un paso: menú → formulario → carpeta de fuera → inicio.
+  // Con un dibujo abierto va directo al inicio: Esc abre la galería y otro Esc sale
   const goBack = () => {
     const menu = document.querySelector<HTMLElement>(":popover-open");
     if (menu) menu.hidePopover();
     else if (creating) setCreating(false);
-    else if (hasProject) resume();
+    else if (hasProject) goHome();
     else if (view.kind !== "folder") setView(ROOT);
     else if (folder) setView({ kind: "folder", id: folder.parentId });
     else goHome();

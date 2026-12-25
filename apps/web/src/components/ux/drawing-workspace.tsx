@@ -19,6 +19,7 @@ import { imageToCells, readImage, textToCells } from "@/drawing/external-content
 import { createProjectEditor } from "@/drawing/create-project-editor";
 import { RULER_SIZE } from "@/drawing/guides";
 import { ACTIONS, useShortcutKeys } from "@/settings/shortcuts";
+import { loadLastUsed, saveLastUsed } from "@/settings/last-used";
 import { loadToolSettings, saveToolSettings, toolSetups } from "@/settings/tool-settings";
 import { PIXEL_MAX_SIZE } from "@/drawing/setting-controls";
 import { TOOL_ITEMS, type ToolId } from "@/drawing/tool-items";
@@ -69,8 +70,11 @@ export default function DrawingWorkspace({
   onOpenMenu: () => void;
 }) {
   const { setProject, setGuides } = useProject();
+  const [lastUsed] = useState(() =>
+    loadLastUsed(project.mode, toolIds, { tool: "pencil", color: DEFAULT_COLOR }),
+  );
   // La anterior se recuerda para que el cuentagotas pueda volver a ella
-  const [tool, setTool] = useState<ActiveTool>({ current: "pencil", previous: null });
+  const [tool, setTool] = useState<ActiveTool>({ current: lastUsed.tool, previous: null });
   // La que se usaba al elegir algo con el botón derecho: se vuelve a ella al soltarlo
   const [lender, setLender] = useState<ActiveTool | null>(null);
   const toolId = tool.current;
@@ -82,7 +86,12 @@ export default function DrawingWorkspace({
     setTool({ current: id, previous: toolId });
   };
 
-  const [color, setColorState] = useState(() => allowedColor(project, DEFAULT_COLOR));
+  const [color, setColorState] = useState(() => allowedColor(project, lastUsed.color));
+  // La del botón derecho es prestada: no cuenta. Sin ninguna (Esc), queda la última
+  const ownTool = lender ? lender.current : toolId;
+  useEffect(() => {
+    if (ownTool) saveLastUsed(project.mode, { tool: ownTool, color });
+  }, [project.mode, ownTool, color]);
   // Cada herramienta tiene los suyos: cambiar el grosor del lápiz no toca la goma
   const setups = toolSetups(project.mode);
   const [settings, setSettings] = useState(() => loadToolSettings(project.mode));

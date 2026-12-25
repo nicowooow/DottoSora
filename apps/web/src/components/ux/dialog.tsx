@@ -1,10 +1,13 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import "@styles/dialog.css";
+import { useEscape } from "@utils/use-escape";
 type DialogProps = {
   /** Si está abierto o no. Lo controla el padre con un useState */
   open: boolean;
   /** Se llama al cerrar: con Esc, clic fuera o tu propio botón */
   onClose: () => void;
+  /** Qué hace Esc. Si no lo pasas, cierra (si dismissible lo permite) */
+  onEscape?: () => void;
   /** Si lo pasas, sale el botón "guardar" */
   saveAction?: () => void;
   /**
@@ -35,6 +38,7 @@ type DialogProps = {
 export default function Dialog({
   open,
   onClose,
+  onEscape,
   saveAction,
   title,
   children,
@@ -52,6 +56,8 @@ export default function Dialog({
     if (open && !dialog.open) dialog.showModal();
     if (!open && dialog.open) dialog.close();
   }, [open]);
+
+  useEscape(onEscape, { inDialog: true, enabled: open });
 
   return (
     <dialog

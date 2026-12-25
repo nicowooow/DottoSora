@@ -4,6 +4,10 @@ import type { ItemsMenu } from "@components/types/items-menu";
 // Formato de los atajos (como en los menús): "G", "Shift+L", "Mod+Z", "Mod+Shift+Z"
 //   Mod = Ctrl en Windows/Linux y Cmd en Mac
 
+/** "+" vale como "=": en el teclado español Ctrl y + están sin Shift */
+const sameKey = (pressed: string, key: string) =>
+  pressed === key || (key === "=" && pressed === "+");
+
 /** ¿El evento coincide EXACTAMENTE con el atajo? ("L" no salta con Shift+L) */
 export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
   const parts = shortcut.toLowerCase().split("+");
@@ -16,7 +20,7 @@ export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
   const wantAlt = mods.includes("alt");
 
   return (
-    e.key.toLowerCase() === key && // con Shift, e.key llega en mayúscula: "L"
+    sameKey(e.key.toLowerCase(), key) && // con Shift, e.key llega en mayúscula: "L"
     (e.ctrlKey || e.metaKey) === wantMod &&
     e.shiftKey === wantShift &&
     e.altKey === wantAlt
@@ -24,14 +28,15 @@ export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
 };
 
 /** Si estás escribiendo en un input, las letras no deben cambiar de herramienta */
-const isTyping = (target: EventTarget | null) =>
+export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
     ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
 
 /** Busca la herramienta del atajo pulsado y la ejecuta. Devuelve si encontró una */
 export const selectShortcut = (e: KeyboardEvent, itemList: ItemsMenu[]) => {
-  if (e.repeat || isTyping(e.target)) return false; // tecla mantenida / escribiendo
+  if (isTyping(e.target)) return false; // escribiendo
+  if (document.querySelector("dialog[open]")) return false; // hay un dialog encima
 
   const item = itemList.find(
     (item) => item.shortcut && matchShortcut(e, item.shortcut),
@@ -39,7 +44,8 @@ export const selectShortcut = (e: KeyboardEvent, itemList: ItemsMenu[]) => {
   if (!item) return false;
 
   e.preventDefault(); // que Ctrl+Z, Ctrl+= ... no hagan lo del navegador
-  item.tool();
+  // Mantenida: solo repiten los de Ctrl (deshacer, zoom...), no las herramientas
+  if (!e.repeat || e.ctrlKey || e.metaKey) item.tool();
   return true;
 };
 
@@ -53,7 +59,7 @@ export const useShortcuts = (itemList: ItemsMenu[]) => {
   const itemsRef = useRef(itemList);
   useEffect(() => {
     itemsRef.current = itemList;
-  }, []);
+  });
 
   useEffect(() => {
     // La MISMA función para añadir y quitar: si no, removeEventListener no la

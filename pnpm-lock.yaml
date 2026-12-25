@@ -228,6 +228,9 @@ importers:
       '@dottosora/pixel':
         specifier: workspace:*
         version: link:../../packages/pixel
+      '@dottosora/tools':
+        specifier: workspace:*
+        version: link:../../packages/tools
       '@dottosora/vector':
         specifier: workspace:*
         version: link:../../packages/vector
@@ -309,6 +312,21 @@ importers:
       '@dottosora/core':
         specifier: workspace:*
         version: link:../core
+
+  packages/tools:
+    dependencies:
+      '@dottosora/canvas':
+        specifier: workspace:*
+        version: link:../canvas
+      '@dottosora/core':
+        specifier: workspace:*
+        version: link:../core
+      '@dottosora/pixel':
+        specifier: workspace:*
+        version: link:../pixel
+      '@dottosora/vector':
+        specifier: workspace:*
+        version: link:../vector
 
   packages/vector:
     dependencies:

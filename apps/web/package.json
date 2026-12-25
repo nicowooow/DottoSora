@@ -13,6 +13,7 @@
     "@dottosora/canvas": "workspace:*",
     "@dottosora/core": "workspace:*",
     "@dottosora/pixel": "workspace:*",
+    "@dottosora/tools": "workspace:*",
     "@dottosora/vector": "workspace:*",
     "@tailwindcss/vite": "^4.3.3",
     "react": "^19.3.1",

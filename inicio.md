@@ -77,7 +77,8 @@ DottoSora/
     ├── core/     ← @dottosora/core: tipos (Point, Color, Size) + historial deshacer/rehacer
     ├── canvas/   ← @dottosora/canvas: trazos a mano alzada (perfect-freehand)
     ├── vector/   ← @dottosora/vector: formas vectoriales (rect, elipse, línea, path)
-    └── pixel/    ← @dottosora/pixel: cuadrícula de pixel art
+    ├── pixel/    ← @dottosora/pixel: cuadrícula de pixel art
+    └── tools/    ← @dottosora/tools: herramientas (una por archivo) y el editor que las ejecuta
 ```
 
 ---
@@ -254,6 +255,7 @@ packages/canvas/
 | `@dottosora/canvas` | `Stroke`, `drawStroke(ctx, stroke)`, `strokeToPath()`, `defaultStrokeOptions` |
 | `@dottosora/vector` | `Shape` (rect, ellipse, line, path), `drawShape(ctx, shape)`, `shapeToSvgPath()` |
 | `@dottosora/pixel` | `PixelGrid`, `createGrid()`, `getPixel()`, `setPixel()`, `pointToCell()`, `drawGrid()` |
+| `@dottosora/tools` | `createEditor()`, `createSceneTools()` (canvas y vectorial), `createPixelTools()`. Ver su README para añadir una herramienta |
 
 **Usarlos desde React:**
 

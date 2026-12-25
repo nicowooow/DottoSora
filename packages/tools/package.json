@@ -1,0 +1,19 @@
+{
+  "name": "@dottosora/tools",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Herramientas de dibujo (una por archivo) y el editor que las ejecuta",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit -p ."
+  },
+  "dependencies": {
+    "@dottosora/canvas": "workspace:*",
+    "@dottosora/core": "workspace:*",
+    "@dottosora/pixel": "workspace:*",
+    "@dottosora/vector": "workspace:*"
+  }
+}

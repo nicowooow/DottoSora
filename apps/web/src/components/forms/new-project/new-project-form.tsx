@@ -3,7 +3,6 @@ import { useState } from "react";
 import { useColor } from "@/context/color-context";
 import {
   DEFAULT_NAME,
-  MODE_LABELS,
   createProject,
   projectName,
 } from "@/project/presets";
@@ -30,6 +29,17 @@ export default function NewProjectForm({
       ? [...listColors, { name: "transparente", color: "transparent" }]
       : listColors;
 
+  // Va dentro de "Más opciones" de cada modo
+  const background = (
+    <Field label={draft.sheet.kind === "normal" ? "Hoja (fondo)" : "Fondo del lienzo"} group>
+      <Swatches
+        value={draft.sheet.color}
+        colors={sheetColors}
+        onChange={(color) => setDraft({ ...draft, sheet: { ...draft.sheet, color } })}
+      />
+    </Field>
+  );
+
   return (
     <form
       className="flex flex-col gap-4"
@@ -46,7 +56,7 @@ export default function NewProjectForm({
       }}
     >
       {/* Zona con scroll: el formulario puede ser más alto que la pantalla */}
-      <div className="flex flex-col gap-4 max-h-[60dvh] overflow-y-auto pr-4">
+      <div className="flex flex-col gap-4 max-h-[65dvh] overflow-y-auto pr-4">
         <Field label="Nombre">
           <input
             type="text"
@@ -59,10 +69,6 @@ export default function NewProjectForm({
           <span className="text-xs text-muted">
             Se guardará como: {projectName(draft.name, Date.now())}
           </span>
-        </Field>
-
-        <Field label="Modo">
-          <span className="text-ice">{MODE_LABELS[mode]}</span>
         </Field>
 
         <Field label="Lienzo" group>
@@ -81,26 +87,23 @@ export default function NewProjectForm({
           </span>
         </Field>
 
-        <Field label={draft.sheet.kind === "normal" ? "Hoja (fondo)" : "Fondo del lienzo"} group>
-          <Swatches
-            value={draft.sheet.color}
-            colors={sheetColors}
-            onChange={(color) => setDraft({ ...draft, sheet: { ...draft.sheet, color } })}
-          />
-          {draft.sheet.kind === "normal" && draft.sheet.color === colorPage && (
-            <span className="text-xs text-accent">
-              Es el mismo color que el exterior: no se verá el borde de la hoja.
-            </span>
-          )}
-        </Field>
+        {/* Fuera de "Más opciones" para que el aviso se vea siempre */}
+        {draft.sheet.kind === "normal" && draft.sheet.color === colorPage && (
+          <span className="text-xs text-accent">
+            La hoja es del mismo color que el exterior: no se verá su borde.
+            Cambia el fondo en "Más opciones".
+          </span>
+        )}
 
         {/* Opciones del modo. setDraft vale como onChange de cada uno */}
-        {draft.mode === "canvas" && <CanvasFields project={draft} onChange={setDraft} />}
+        {draft.mode === "canvas" && (
+          <CanvasFields project={draft} onChange={setDraft}>{background}</CanvasFields>
+        )}
         {draft.mode === "vectorial" && (
-          <VectorialFields project={draft} onChange={setDraft} />
+          <VectorialFields project={draft} onChange={setDraft}>{background}</VectorialFields>
         )}
         {draft.mode === "pixel-art" && (
-          <PixelArtFields project={draft} onChange={setDraft} />
+          <PixelArtFields project={draft} onChange={setDraft}>{background}</PixelArtFields>
         )}
       </div>
 

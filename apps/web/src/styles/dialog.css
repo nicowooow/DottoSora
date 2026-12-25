@@ -1,43 +1,48 @@
 /* Caja del Dialog con el mismo borde pixelado que los botones (items-pill.css).
    Misma técnica: el clip-path va en dos capas de fondo (::before = borde,
    ::after = relleno) y no en la caja, para no recortar su contenido. */
-.dialog-box {
-  --px-corner: 5px; /* tamaño del escalón de cada esquina */
-  --px-border: 3px; /* grosor del borde */
-  --dialog-border: var(--color-deep);
-  --dialog-bg: var(--surface);
-  --dialog-shape: polygon(
-    0 var(--px-corner),
-    var(--px-corner) var(--px-corner),
-    var(--px-corner) 0,
-    calc(100% - var(--px-corner)) 0,
-    calc(100% - var(--px-corner)) var(--px-corner),
-    100% var(--px-corner),
-    100% calc(100% - var(--px-corner)),
-    calc(100% - var(--px-corner)) calc(100% - var(--px-corner)),
-    calc(100% - var(--px-corner)) 100%,
-    var(--px-corner) 100%,
-    var(--px-corner) calc(100% - var(--px-corner)),
-    0 calc(100% - var(--px-corner))
-  );
+/* En @layer components para que las clases de Tailwind puedan cambiar sus
+   variables: [--dialog-bg:...], [--px-corner:...]. Fuera de una capa ganaría
+   siempre este archivo y no harían nada. */
+@layer components {
+  .dialog-box {
+    --px-corner: 5px; /* tamaño del escalón de cada esquina */
+    --px-border: 3px; /* grosor del borde */
+    --dialog-border: var(--color-deep);
+    --dialog-bg: var(--surface);
+    --dialog-shape: polygon(
+      0 var(--px-corner),
+      var(--px-corner) var(--px-corner),
+      var(--px-corner) 0,
+      calc(100% - var(--px-corner)) 0,
+      calc(100% - var(--px-corner)) var(--px-corner),
+      100% var(--px-corner),
+      100% calc(100% - var(--px-corner)),
+      calc(100% - var(--px-corner)) calc(100% - var(--px-corner)),
+      calc(100% - var(--px-corner)) 100%,
+      var(--px-corner) 100%,
+      var(--px-corner) calc(100% - var(--px-corner)),
+      0 calc(100% - var(--px-corner))
+    );
 
-  position: relative;
-  isolation: isolate; /* las capas z-index:-1 quedan detrás del contenido */
+    position: relative;
+    isolation: isolate; /* las capas z-index:-1 quedan detrás del contenido */
 
-  &::before,
-  &::after {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    clip-path: var(--dialog-shape);
-    pointer-events: none;
-  }
-  &::before {
-    inset: 0;
-    background: var(--dialog-border);
-  }
-  &::after {
-    inset: var(--px-border);
-    background: var(--dialog-bg);
+    &::before,
+    &::after {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      clip-path: var(--dialog-shape);
+      pointer-events: none;
+    }
+    &::before {
+      inset: 0;
+      background: var(--dialog-border);
+    }
+    &::after {
+      inset: var(--px-border);
+      background: var(--dialog-bg);
+    }
   }
 }

@@ -1,7 +1,12 @@
 import DottoSoraCanva from "@assets/img/dotto-sora-canva.webp";
 import DottoSoraVectorial from "@assets/img/dotto-sora-vectorial.webp";
 import DottoSoraPixelArt from "@assets/img/dotto-sora-pixel-art.webp";
+import "@styles/home.css";
 import Brand from "@components/ui/brand";
+import RecentProjects from "@components/ux/recent-projects";
+import { useProject } from "@/context/project-context";
+import type { Project } from "@/project/types";
+import { navigate } from "@router/router";
 import OptionToChoose, {
   type PropsOption,
 } from "@pages/home/components/option-to-choose";
@@ -28,15 +33,37 @@ const options: PropsOption[] = [
 ];
 
 export default function ChooseOption() {
-  return (
-    <main className="fixed inset-0 flex flex-col gap-8 items-center sm:justify-center ">
-      <Brand size="text-4xl" sizeLogo="size-30" />
+  const { project, openProject, leave } = useProject();
 
-      <section className="relative flex flex-col sm:flex-row gap-8 justify-center">
-        {options.map((option, i) => (
-          <OptionToChoose key={option.href} {...option} index={i + 1} />
-        ))}
-      </section>
+  const openRecent = (p: Project) => {
+    const go = () => navigate(`/${p.mode}`);
+    // Si ya está abierto se retoma tal cual, con lo que no se haya guardado
+    if (p.id === project?.id) return go();
+    leave(() => {
+      openProject(p);
+      go();
+    });
+  };
+
+  return (
+    <main className="home min-h-dvh flex flex-col items-center sm:justify-center gap-8 px-5 py-8">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <Brand size="text-2xl sm:text-4xl" sizeLogo="size-20 sm:size-24" />
+        <p className="text-lg text-muted">¿Qué quieres dibujar hoy?</p>
+      </div>
+
+      <div className="flex flex-col gap-8 w-full max-w-5xl">
+        <section className="grid sm:grid-cols-3 gap-5 sm:gap-8">
+          {options.map((option) => (
+            <OptionToChoose key={option.href} {...option} />
+          ))}
+        </section>
+
+        <RecentProjects
+          listClassName="grid sm:grid-cols-3 gap-2 sm:gap-8"
+          onOpen={openRecent}
+        />
+      </div>
     </main>
   );
 }

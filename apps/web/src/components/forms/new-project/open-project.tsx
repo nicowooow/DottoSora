@@ -7,6 +7,7 @@ import { listProjects } from "@/storage/projects-db";
 import { readFileJSON } from "@/utils/file";
 import { Segmented } from "../fields";
 import UseSvg from "@components/ui/use-svg";
+import ProjectSummary from "@components/ui/project-summary";
 
 export default function OpenProject({
   mode,
@@ -90,10 +91,7 @@ export default function OpenProject({
                 onClick={() => onOpen(p)}
                 className="open flex-1 min-w-0 px-4 py-2 text-left cursor-pointer"
               >
-                <span className="block text-ice truncate">{p.name}</span>
-                <span className="block text-xs text-muted">
-                  {new Date(p.updatedAt).toLocaleString("es")}
-                </span>
+                <ProjectSummary project={p} />
               </button>
               {confirmId === p.id && (
                 <span className="text-xs text-accent">¿Seguro?</span>
@@ -103,6 +101,12 @@ export default function OpenProject({
                 onClick={() => remove(p)}
                 // Si cambias de idea, al salir de la papelera se desarma
                 onBlur={() => setConfirmId(null)}
+                // Esc cancela el borrado, sin salir también de la lista
+                onKeyDown={(e) => {
+                  if (e.key !== "Escape" || confirmId !== p.id) return;
+                  e.preventDefault();
+                  setConfirmId(null);
+                }}
                 title={confirmId === p.id ? "Pulsa otra vez para eliminar" : "Eliminar"}
                 aria-label={`Eliminar ${p.name}`}
                 className="parent-clic-btn px-3 py-2 cursor-pointer"

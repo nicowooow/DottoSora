@@ -1,0 +1,23 @@
+/* Fondo del inicio: un cielo (sora) hecho de puntos (dotto).
+   Dos franjas de color abajo, unidas con tramado (dithering) de pixel art. */
+.home {
+  --dot: 8px;
+  --sky-1: var(--color-night);
+  --sky-2: var(--color-navy);
+
+  background:
+    /* tramado franja 1 → franja 2 */
+    repeating-conic-gradient(var(--sky-2) 0 25%, transparent 0 50%) 0 calc(100% - 4rem) /
+      calc(var(--dot) * 2) calc(var(--dot) * 2) repeat-x,
+    linear-gradient(var(--sky-2) 0 0) bottom / 100% 4rem no-repeat,
+    /* tramado fondo → franja 1 */
+    repeating-conic-gradient(var(--sky-1) 0 25%, transparent 0 50%) 0 calc(100% - 11rem) /
+      calc(var(--dot) * 2) calc(var(--dot) * 2) repeat-x,
+    linear-gradient(var(--sky-1) 0 0) bottom / 100% 11rem no-repeat,
+    var(--bg);
+}
+
+[data-theme="light"] .home {
+  --sky-1: color-mix(in srgb, var(--color-ice) 45%, var(--color-foam));
+  --sky-2: var(--color-ice);
+}

@@ -1,5 +1,6 @@
 // Opciones propias de cada modo.
 // "Sí" de tu lista = visible siempre · "Opcional" = dentro de "Más opciones"
+import type { ReactNode } from "react";
 import { PALETTES, PIXEL_TEMPLATES, UNIT_LABELS } from "@/project/presets";
 import type {
   CanvasProject,
@@ -18,9 +19,12 @@ import SizeFields from "./size-fields";
 export function CanvasFields({
   project,
   onChange,
+  children,
 }: {
   project: CanvasProject;
   onChange: (project: CanvasProject) => void;
+  /** Opciones comunes que van al principio de "Más opciones" */
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -32,6 +36,7 @@ export function CanvasFields({
         />
       )}
       <MoreOptions>
+        {children}
         <Field label="Perfil de color">
           <Select<ColorProfile>
             value={project.colorProfile}
@@ -51,9 +56,12 @@ export function CanvasFields({
 export function VectorialFields({
   project,
   onChange,
+  children,
 }: {
   project: VectorialProject;
   onChange: (project: VectorialProject) => void;
+  /** Opciones comunes que van al principio de "Más opciones" */
+  children?: ReactNode;
 }) {
   return (
     <>
@@ -63,19 +71,20 @@ export function VectorialFields({
           onChange={(size) => onChange({ ...project, size })}
         />
       )}
-      <Field label="Cuadrícula" group>
-        <Segmented<GridKind>
-          value={project.grid}
-          options={[
-            { value: "none", label: "Ninguna" },
-            { value: "dots", label: "Puntos" },
-            { value: "lines", label: "Líneas" },
-            { value: "isometric", label: "Isométrica" },
-          ]}
-          onChange={(grid) => onChange({ ...project, grid })}
-        />
-      </Field>
       <MoreOptions>
+        {children}
+        <Field label="Cuadrícula" group>
+          <Segmented<GridKind>
+            value={project.grid}
+            options={[
+              { value: "none", label: "Ninguna" },
+              { value: "dots", label: "Puntos" },
+              { value: "lines", label: "Líneas" },
+              { value: "isometric", label: "Isométrica" },
+            ]}
+            onChange={(grid) => onChange({ ...project, grid })}
+          />
+        </Field>
         <div className="flex flex-wrap gap-3">
           {project.grid !== "none" && (
             <Field label="Separación de la cuadrícula">
@@ -120,9 +129,12 @@ export function VectorialFields({
 export function PixelArtFields({
   project,
   onChange,
+  children,
 }: {
   project: PixelArtProject;
   onChange: (project: PixelArtProject) => void;
+  /** Opciones comunes que van al principio de "Más opciones" */
+  children?: ReactNode;
 }) {
   const palette = PALETTES[project.palette];
   const template =
@@ -181,6 +193,7 @@ export function PixelArtFields({
       )}
 
       <MoreOptions>
+        {children}
         <Field label="Modo de color">
           <Select<PixelColorMode>
             value={project.colorMode}

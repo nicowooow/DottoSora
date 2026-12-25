@@ -86,6 +86,16 @@ export function convertUnits(value: number, from: Units, to: Units, dpi: number)
   return to === "px" ? Math.round(result) : Math.round(result * 100) / 100;
 }
 
+/** Tamaño para mostrar: "32 × 32", "210 × 297 mm" o "Infinito" */
+export function sizeLabel(project: Project) {
+  if (project.sheet.kind === "infinite") return "Infinito";
+  if (project.mode === "pixel-art") return `${project.width} × ${project.height}`;
+  // isProject no comprueba size: un .json incompleto no debe romper la lista
+  if (!project.size) return "";
+  const { width, height, units } = project.size;
+  return `${width} × ${height}${units === "px" ? "" : ` ${UNIT_LABELS[units]}`}`;
+}
+
 export const DEFAULT_NAME = "Sin título";
 
 /** Fecha corta para el nombre: "2/11/26, 14:12" */

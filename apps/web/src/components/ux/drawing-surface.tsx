@@ -75,6 +75,7 @@ export default function DrawingSurface({
   const toPointer = (e: globalThis.PointerEvent | PointerEvent) => ({
     x: e.clientX, // el canvas ocupa toda la ventana: no hay que restar nada
     y: e.clientY,
+    time: e.timeStamp,
     shift: e.shiftKey,
     // El ratón siempre dice 0.5: solo vale la de un lápiz
     ...(e.pointerType === "pen" && { pressure: e.pressure }),

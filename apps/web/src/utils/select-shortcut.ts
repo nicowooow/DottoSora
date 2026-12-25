@@ -27,11 +27,15 @@ export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
   );
 };
 
+/** Inputs donde no se escribe: con ellos enfocados los atajos siguen valiendo */
+const NOT_TEXT = ["range", "radio", "checkbox", "color", "button"];
+
 /** Si estás escribiendo en un input, las letras no deben cambiar de herramienta */
 export const isTyping = (target: EventTarget | null) =>
   target instanceof HTMLElement &&
   (target.isContentEditable ||
-    ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName));
+    ["TEXTAREA", "SELECT"].includes(target.tagName) ||
+    (target instanceof HTMLInputElement && !NOT_TEXT.includes(target.type)));
 
 /** Busca la herramienta del atajo pulsado y la ejecuta. Devuelve si encontró una */
 export const selectShortcut = (e: KeyboardEvent, itemList: ItemsMenu[]) => {

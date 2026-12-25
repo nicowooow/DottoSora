@@ -3,11 +3,14 @@
 import type { Size } from "@dottosora/core";
 import {
   createEditor,
+  createObjects,
   createPixelTools,
   createSceneTools,
   drawPixels,
   drawScene,
   type Editor,
+  type Objects,
+  type Selection,
   type TextRequest,
   type ToolStyle,
   type View,
@@ -36,7 +39,7 @@ export function createProjectEditor(
   project: Project,
   style: ToolStyle,
   { onChange, onPickColor, onEditText, onToolDone }: Callbacks,
-): Editor {
+): { editor: Editor; objects: Objects | null } {
   const sheet = sheetSize(project); // null = infinito
 
   const fit = (size: Size): View => {
@@ -78,7 +81,7 @@ export function createProjectEditor(
   const common = { style, fit, onPickColor, onEditText, onToolDone };
 
   if (project.mode === "pixel-art") {
-    return createEditor({
+    const editor = createEditor({
       ...common,
       doc: toPixelDoc(project),
       tools: createPixelTools(),
@@ -86,13 +89,17 @@ export function createProjectEditor(
         drawInside(ctx, doc.background, view, size, () => drawPixels(ctx, doc)),
       onChange: (doc) => onChange((p) => withPixelDoc(p, doc)),
     });
+    // En Pixel Art no hay elementos sueltos, solo celdas
+    return { editor, objects: null };
   }
-  return createEditor({
+  const selection: Selection = { ids: new Set() };
+  const editor = createEditor({
     ...common,
     doc: toSceneDoc(project),
-    tools: createSceneTools(project.mode === "canvas" ? "stroke" : "element"),
+    tools: createSceneTools(project.mode === "canvas" ? "stroke" : "element", sheet, selection),
     draw: (ctx, doc, view, size) =>
       drawInside(ctx, doc.background, view, size, () => drawScene(ctx, doc.elements)),
     onChange: (doc) => onChange((p) => withSceneDoc(p, doc)),
   });
+  return { editor, objects: createObjects(editor, selection, sheet) };
 }

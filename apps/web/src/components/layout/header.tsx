@@ -4,7 +4,7 @@ import { navigate } from "@router/router";
 import Menu from "../ux/menu";
 import type { ItemsMenu } from "../types/items-menu";
 import Dialog from "../ux/dialog";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import SettingsPanel from "../panels/settings-panel";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
@@ -13,19 +13,15 @@ import { DEFAULT_SETTINGS, saveSettings } from "@/settings/user-settings";
 export default function Header({
   className,
   editor,
-  toolTitle,
-  toolPanel,
+  onToggleToolPanel,
 }: {
   className?: string;
   /** El dibujo abierto: deshacer, rehacer y zoom */
   editor: Editor;
-  /** Herramienta activa, para el título de sus ajustes */
-  toolTitle: string | null;
-  /** Contenido de "Ajustes de la herramienta" */
-  toolPanel: ReactNode;
+  /** Abre o cierra el menú lateral con los ajustes de la herramienta */
+  onToggleToolPanel: () => void;
 }) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
-  const [openTool, setOpenTool] = useState<boolean>(false);
 
   const { colorPage } = useColor();
   const { close, leave } = useProject();
@@ -41,9 +37,6 @@ export default function Header({
   const zoomOut = () => editor.zoom(1 / 1.25);
   const toggleGrid = () => {};
   const toggleRuler = () => {};
-  const openToolPanel = () => {
-    setOpenTool(true);
-  };
   const openSettings = () => {
     setOpenSetting(true);
   };
@@ -68,7 +61,7 @@ export default function Header({
     },
     { tool: toggleRuler, icon: "ruler", title: "Regla", shortcut: "Shift+R" },
     {
-      tool: openToolPanel,
+      tool: onToggleToolPanel,
       icon: "sliders-horizontal",
       title: "Ajustes de la herramienta",
       shortcut: "S",
@@ -96,14 +89,6 @@ export default function Header({
         className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
       >
         <SettingsPanel onClose={() => setOpenSetting(false)} />
-      </Dialog>
-      <Dialog
-        open={openTool}
-        onClose={() => setOpenTool(false)}
-        title={toolTitle ? `Ajustes · ${toolTitle}` : "Ajustes de la herramienta"}
-        className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
-      >
-        {toolPanel}
       </Dialog>
       <div className="fixed top-2 right-2">
         <Menu

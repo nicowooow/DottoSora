@@ -94,6 +94,14 @@ export const ArcSlider = ({
 
   return (
     <g>
+      {/* Borde fino: sin él, los extremos blanco y negro se pierden en el fondo */}
+      <path
+        d={arc(start, end)}
+        strokeWidth={width + 3}
+        strokeLinecap="round"
+        fill="none"
+        className="stroke-muted"
+      />
       {/* Degradado a lo largo del arco: muchos tramos pequeños, cada uno con su color */}
       {Array.from({ length: trackColor }, (_, i) => {
         const a0 = start + ((end - start) * i) / trackColor;
@@ -119,7 +127,7 @@ export const ArcSlider = ({
         stroke="transparent"
         strokeWidth={width + 24}
         fill="none"
-        style={{ cursor: "pointer", touchAction: "none" }}
+        style={{ cursor: "pointer", touchAction: "none", pointerEvents: "auto" }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           pick(e);
@@ -128,6 +136,13 @@ export const ArcSlider = ({
       />
 
       {/* Tirador */}
+      <circle
+        cx={tx}
+        cy={ty}
+        r={width * 0.9 + 2}
+        className="fill-muted"
+        pointerEvents="none"
+      />
       <circle
         cx={tx}
         cy={ty}

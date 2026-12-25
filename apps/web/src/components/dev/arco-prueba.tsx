@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { ArcSlider } from "../inputs/color-picker/arc-slider";
-import { ColorWheel } from "../inputs/color-picker/color-wheel";
 
 export default function PruebaArco() {
   const [hue, setHue] = useState(0.5); // 0..1

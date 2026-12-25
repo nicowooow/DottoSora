@@ -3,6 +3,18 @@ export type Mode = "palette" | "hsl" | "rgb";
 
 export const hsl = (h: number, s: number, l: number) => `hsl(${h} ${s}% ${l}%)`;
 
+type RGB = { r: number; g: number; b: number };
+
+export const rgbToHex = ({ r, g, b }: RGB) =>
+  `#${[r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("")}`;
+
+/** "#rrggbb" → números */
+export const hexToRgb = (hex: string): RGB => ({
+  r: parseInt(hex.slice(1, 3), 16),
+  g: parseInt(hex.slice(3, 5), 16),
+  b: parseInt(hex.slice(5, 7), 16),
+});
+
 export function hslToRgb({ h, s, l }: HSL) {
   s /= 100;
   l /= 100;

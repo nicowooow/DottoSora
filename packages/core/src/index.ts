@@ -9,6 +9,7 @@ export {
   growRect,
   inRect,
   rectsTouch,
+  rotatePoint,
   inPolygon,
   distance,
   distanceToPolyline,

@@ -7,6 +7,8 @@ export {
   type ToolSettings,
   type ToolSetup,
 } from "./settings";
+export { createObjects, type Align, type Objects, type ObjectsState, type Selection } from "./scene/objects";
+export type { Order } from "./scene/transform";
 export { createEditor, type Editor, type EditorOptions, type View } from "./editor";
 
 // Canvas y Vectorial

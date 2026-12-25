@@ -1,9 +1,9 @@
 // Pinta la escena. ctx ya viene con el zoom y el desplazamiento puestos.
-import { strokeToPath } from "@dottosora/canvas";
+import { strokeFill, strokeToPath } from "@dottosora/canvas";
 import { drawShape } from "@dottosora/vector";
 import {
-  TEXT_LINE_HEIGHT, textFont,
-  type SceneElement, type StrokeElement,
+  centerOf, TEXT_LINE_HEIGHT, textFont,
+  type AreaElement, type SceneElement, type StrokeElement,
 } from "./elements";
 
 // El contorno de un trazo es caro de calcular. Como los elementos no se
@@ -15,13 +15,48 @@ function strokePath(el: StrokeElement) {
   return path;
 }
 
+const areas = new WeakMap<AreaElement, Path2D>();
+function areaPath(el: AreaElement) {
+  let path = areas.get(el);
+  if (!path) {
+    path = new Path2D();
+    for (const ring of el.rings) {
+      ring.forEach((p, i) => (i === 0 ? path!.moveTo(p.x, p.y) : path!.lineTo(p.x, p.y)));
+      path.closePath();
+    }
+    areas.set(el, path);
+  }
+  return path;
+}
+
 function drawElement(ctx: CanvasRenderingContext2D, el: SceneElement) {
+  if (el.hidden) return;
+  if ("rotation" in el && el.rotation) {
+    const { x, y } = centerOf(el);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate((el.rotation * Math.PI) / 180);
+    ctx.translate(-x, -y);
+    drawStraight(ctx, el);
+    ctx.restore();
+  } else {
+    drawStraight(ctx, el);
+  }
+}
+
+function drawStraight(ctx: CanvasRenderingContext2D, el: SceneElement) {
   if (el.type === "stroke") {
     ctx.save();
     if (el.erase) ctx.globalCompositeOperation = "destination-out";
     ctx.globalAlpha *= el.opacity ?? 1;
-    ctx.fillStyle = el.color;
+    ctx.fillStyle = strokeFill(el);
     ctx.fill(strokePath(el));
+    ctx.restore();
+  } else if (el.type === "area") {
+    ctx.save();
+    ctx.globalAlpha *= el.opacity ?? 1;
+    ctx.fillStyle = el.color;
+    ctx.fill(areaPath(el), "evenodd"); // evenodd: los huecos quedan vacíos
     ctx.restore();
   } else if (el.type === "text") {
     ctx.save();

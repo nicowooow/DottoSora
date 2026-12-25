@@ -80,6 +80,16 @@ export function distanceToPolyline(p: Point, points: Point[]): number {
   return best;
 }
 
+/** Gira p alrededor de center, en grados y en el sentido del reloj */
+export function rotatePoint(p: Point, center: Point, degrees: number): Point {
+  const a = (degrees * Math.PI) / 180;
+  const dx = p.x - center.x, dy = p.y - center.y;
+  return {
+    x: center.x + dx * Math.cos(a) - dy * Math.sin(a),
+    y: center.y + dx * Math.sin(a) + dy * Math.cos(a),
+  };
+}
+
 /** Shift en rectángulo/elipse: mismo ancho que alto */
 export function snapSquare(from: Point, to: Point): Point {
   const side = Math.max(Math.abs(to.x - from.x), Math.abs(to.y - from.y));

@@ -11,6 +11,8 @@ export type ToolPointer = {
   point: Point;
   /** Posición en la pantalla, en px */
   screen: Point;
+  /** Momento del movimiento, en ms */
+  time: number;
   shift: boolean;
   /** Zoom: 8 / scale = 8 px de pantalla medidos en el dibujo */
   scale: number;
@@ -30,11 +32,16 @@ export type TextRequest = {
 export type ToolHost<Doc> = {
   /** El dibujo confirmado (sin la vista previa) */
   doc: () => Doc;
+  /** Lo que se ve ahora: la vista previa, si la hay */
+  shown: () => Doc;
   style: () => ToolStyle;
   /** Enseña un cambio sin guardarlo en el historial. null = quitarlo */
   preview: (doc: Doc | null) => void;
-  /** Guarda el cambio: un paso de deshacer */
-  commit: (doc: Doc) => void;
+  /**
+   * Guarda el cambio: un paso de deshacer. Los seguidos con el mismo group
+   * cuentan como uno solo.
+   */
+  commit: (doc: Doc, group?: string) => void;
   /** Repinta (cuando solo cambia lo de drawOverlay) */
   redraw: () => void;
   pan: (dx: number, dy: number) => void;
@@ -53,7 +60,7 @@ export type Tool<Doc> = {
   move?: (e: ToolPointer, host: ToolHost<Doc>, pressed: boolean) => void;
   up?: (e: ToolPointer, host: ToolHost<Doc>) => void;
   /** Teclas como "Delete" o "Enter". true = la usó */
-  key?: (key: string, host: ToolHost<Doc>) => boolean;
+  key?: (key: string, host: ToolHost<Doc>, shift: boolean) => boolean;
   /** Esc: deja lo que esté a medias. true = había algo que cancelar */
   cancel?: (host: ToolHost<Doc>) => boolean;
   /** Se cambió a otra herramienta */

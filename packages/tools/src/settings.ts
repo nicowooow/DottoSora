@@ -12,8 +12,14 @@ export type ToolSettings = {
   opacity: number;
   // --- mano alzada (0–1) ---
   thinning: number;
+  /** Puntas finas al empezar y terminar */
+  taper: number;
   smoothing: number;
   streamline: number;
+  /** Grueso al bajar, fino al subir */
+  calligraphy: number;
+  /** Textura de grafito */
+  grain: number;
   // --- formas ---
   shapeMode: "outline" | "fill" | "both";
   /** Solo con shapeMode "both"; si no, se usa el color activo */
@@ -27,7 +33,10 @@ export type ToolSettings = {
   fontSize: number;
   font: string;
   // --- relleno ---
-  fillTarget: "fill" | "stroke";
+  /** area = la zona cerrada donde se pulsa · fill = el elemento entero */
+  fillTarget: "area" | "fill" | "stroke" | "background";
+  /** Con "area": huecos de hasta estos px cuentan como cerrados */
+  gap: number;
   /** Pixel Art: solo la zona conectada, o todas las celdas de ese color */
   contiguous: boolean;
   // --- selección ---
@@ -35,6 +44,8 @@ export type ToolSettings = {
   contain: boolean;
   /** Arrastrar deja el original y mueve una copia */
   copy: boolean;
+  /** Escalar sin deformar */
+  keepRatio: boolean;
   // --- nodos ---
   /** Mover un tirador mueve también el opuesto */
   symmetric: boolean;
@@ -45,10 +56,13 @@ export type ToolSettings = {
   returnToPrevious: boolean;
 };
 
-const DEFAULTS: ToolSettings = {
+export const DEFAULTS: ToolSettings = {
   size: 4,
   opacity: 1,
   thinning: 0.5,
+  taper: 0,
+  calligraphy: 0,
+  grain: 0,
   smoothing: 0.5,
   streamline: 0.5,
   shapeMode: "outline",
@@ -58,10 +72,12 @@ const DEFAULTS: ToolSettings = {
   radius: 0,
   fontSize: 32,
   font: TEXT_FONTS[0],
-  fillTarget: "fill",
+  fillTarget: "area",
+  gap: 24,
   contiguous: true,
   contain: false,
   copy: false,
+  keepRatio: true,
   symmetric: true,
   tip: "square",
   mirror: "none",
@@ -79,23 +95,43 @@ const setup = (
   initial: Partial<ToolSettings> = {},
 ): ToolSetup => ({ keys, initial: { ...DEFAULTS, ...initial } });
 
-const FREEHAND: (keyof ToolSettings)[] = ["size", "opacity", "thinning", "smoothing", "streamline"];
+const FREEHAND: (keyof ToolSettings)[] = ["size", "opacity", "thinning", "taper", "smoothing", "streamline"];
 const SHAPE: (keyof ToolSettings)[] = ["shapeMode", "fillColor", "size", "opacity", "dash"];
 
-/** Canvas y Vectorial. Lápiz, bolígrafo... solo se distinguen por estos valores */
+/**
+ * Canvas y Vectorial. Los pinceles son la misma herramienta con otro carácter:
+ *   lápiz = textura de grafito · bolígrafo = línea pareja y limpia
+ *   pincel = caligráfico · resaltador = ancho y transparente
+ */
 export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSetup> => ({
-  select: setup(["contain", "copy"]),
-  lasso: setup(["contain", "copy"]),
+  select: setup(["keepRatio", "contain", "copy"]),
+  lasso: setup(["keepRatio", "contain", "copy"]),
   hand: setup([]),
-  pencil: setup(FREEHAND, { size: 4, thinning: 0.3, streamline: 0.3 }),
-  pen: setup(FREEHAND, { size: 5, thinning: 0, streamline: 0.6 }),
-  brush: setup(FREEHAND, { size: 12, thinning: 0.7 }),
+  pencil: setup(["grain", ...FREEHAND], {
+    size: 4,
+    opacity: 0.9,
+    grain: 0.8,
+    thinning: 0.6,
+    taper: 0.5,
+    streamline: 0.4,
+  }),
+  pen: setup(["size", "opacity", "smoothing", "streamline"], {
+    size: 3,
+    thinning: 0,
+    streamline: 0.6,
+  }),
+  brush: setup(["calligraphy", ...FREEHAND], {
+    size: 14,
+    calligraphy: 0.8,
+    thinning: 0.85,
+    taper: 0.6,
+  }),
   highlighter: setup(FREEHAND, { size: 24, opacity: 0.35, thinning: 0 }),
   eraser: setup(eraser === "stroke" ? ["size", "opacity", "streamline"] : ["size"], {
     size: 16,
     thinning: 0,
   }),
-  fill: setup(["fillTarget"]),
+  fill: setup(["fillTarget", "gap"]),
   eyedropper: setup(["returnToPrevious"]),
   line: setup(["size", "opacity", "dash", "round"]),
   rect: setup([...SHAPE, "radius"]),

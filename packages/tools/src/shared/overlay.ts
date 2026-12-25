@@ -26,6 +26,19 @@ export function drawLasso(ctx: CanvasRenderingContext2D, scale: number, points: 
   });
 }
 
+/** Círculo para girar la selección */
+export function drawRotateHandle(ctx: CanvasRenderingContext2D, scale: number, p: Point) {
+  ctx.save();
+  ctx.fillStyle = "#050b1a";
+  ctx.strokeStyle = COLOR;
+  ctx.lineWidth = 1.5 / scale;
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 5 / scale, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+}
+
 /** Cuadradito de un nodo o tirador */
 export function drawHandle(ctx: CanvasRenderingContext2D, scale: number, p: Point) {
   const side = 8 / scale;

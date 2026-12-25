@@ -6,7 +6,14 @@ import type { TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool
 /** pantalla = dibujo × scale + (x, y) */
 export type View = { x: number; y: number; scale: number };
 
-export type EditorPointer = { x: number; y: number; pressure?: number; shift: boolean };
+export type EditorPointer = {
+  x: number;
+  y: number;
+  /** En ms (event.timeStamp) */
+  time: number;
+  pressure?: number;
+  shift: boolean;
+};
 
 export type EditorOptions<Doc> = {
   doc: Doc;
@@ -29,7 +36,7 @@ export type Editor = {
   down: (e: EditorPointer) => void;
   move: (e: EditorPointer) => void;
   up: (e: EditorPointer) => void;
-  key: (key: string) => boolean;
+  key: (key: string, shift: boolean) => boolean;
   /** Esc. true = había algo a medias y se canceló */
   cancel: () => boolean;
   undo: () => void;
@@ -49,10 +56,16 @@ export type Editor = {
   subscribe: (listener: () => void) => () => void;
 };
 
+/** Para paneles que cambian el dibujo sin ser una herramienta */
+export type DocEditor<Doc> = Editor &
+  Pick<ToolHost<Doc>, "doc" | "shown" | "commit" | "redraw">;
+
+/** Ms entre dos cambios del mismo grupo para que cuenten como uno */
+const GROUP_MS = 800;
 const MIN_SCALE = 0.02;
 const MAX_SCALE = 64;
 
-export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
+export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
   const history = createHistory(options.doc);
   let preview: Doc | null = null;
   let style = options.style;
@@ -61,20 +74,26 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
   let view: View = { x: 0, y: 0, scale: 1 };
   let viewTouched = false;
   let pressed = false;
+  let lastGroup: { name: string; time: number } | null = null;
   const listeners = new Set<() => void>();
   const redraw = () => listeners.forEach((l) => l());
 
   const host: ToolHost<Doc> = {
     doc: history.present,
+    shown: () => preview ?? history.present(),
     style: () => style,
     preview(doc) {
       preview = doc;
       redraw();
     },
-    commit(doc) {
+    commit(doc, group) {
       preview = null;
       // Mismo objeto = no cambió nada: no se llena el historial
       if (doc !== history.present()) {
+        const now = performance.now();
+        // Sustituye al anterior del mismo grupo en vez de añadir otro paso
+        if (group && lastGroup?.name === group && now - lastGroup.time < GROUP_MS) history.undo();
+        lastGroup = group ? { name: group, time: now } : null;
         history.push(doc);
         options.onChange(doc);
       }
@@ -98,6 +117,7 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
       ...(e.pressure !== undefined && { pressure: e.pressure }),
     },
     screen: { x: e.x, y: e.y },
+    time: e.time,
     shift: e.shift,
     scale: view.scale,
   });
@@ -109,6 +129,7 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
 
   const travel = (step: () => Doc) => {
     cancel(); // la selección o el trazo a medias son de la versión anterior
+    lastGroup = null;
     const before = history.present();
     const doc = step();
     if (doc !== before) options.onChange(doc);
@@ -139,8 +160,12 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
       pressed = false;
       tool?.up?.(toTool(e), host);
     },
-    key: (key) => tool?.key?.(key, host) ?? false,
+    key: (key, shift) => tool?.key?.(key, host, shift) ?? false,
     cancel,
+    doc: host.doc,
+    shown: host.shown,
+    commit: host.commit,
+    redraw,
     undo: () => travel(history.undo),
     redo: () => travel(history.redo),
     pan: host.pan,
@@ -167,7 +192,7 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): Editor {
       redraw();
     },
     paint(ctx) {
-      options.draw(ctx, preview ?? history.present(), view, size);
+      options.draw(ctx, host.shown(), view, size);
       if (!tool?.drawOverlay) return;
       ctx.save();
       ctx.translate(view.x, view.y);

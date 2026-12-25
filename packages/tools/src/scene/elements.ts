@@ -1,20 +1,28 @@
 // El dibujo de Canvas y Vectorial: una lista de elementos, del fondo al frente.
 // Aquí está lo que las herramientas necesitan saber de cada tipo de elemento.
 import {
-  boundsOf, distanceToPolyline, growRect, inPolygon, inRect,
+  boundsOf, distance, distanceToPolyline, growRect, inPolygon, inRect, rotatePoint,
   type Color, type Point, type Rect,
 } from "@dottosora/core";
 import type { Stroke } from "@dottosora/canvas";
 import type { BezierNode, Shape } from "@dottosora/vector";
 
-export type StrokeElement = Stroke & {
+type ElementBase = {
   id: string;
+  /** Se ve, pero no se mueve ni se edita */
+  locked?: boolean;
+  hidden?: boolean;
+};
+
+/** Giro en grados alrededor de su centro. Lo demás se gira moviendo sus puntos */
+type Rotated = { rotation?: number };
+
+export type StrokeElement = Stroke & ElementBase & {
   type: "stroke";
   /** Trazo de goma: borra lo que tiene debajo en vez de pintar */
   erase?: boolean;
 };
-export type TextElement = {
-  id: string;
+export type TextElement = ElementBase & Rotated & {
   type: "text";
   x: number;
   y: number;
@@ -25,9 +33,20 @@ export type TextElement = {
   font?: string;
   opacity?: number;
 };
+/** Zona rellenada con el bote. rings = contorno y huecos */
+export type AreaElement = ElementBase & {
+  type: "area";
+  rings: Point[][];
+  color: Color;
+  opacity?: number;
+};
 /** Todas las formas menos "path": de un texto SVG suelto no se pueden mover los puntos */
-export type ShapeElement = Exclude<Shape, { type: "path" }> & { id: string };
-export type SceneElement = StrokeElement | TextElement | ShapeElement;
+export type ShapeElement = ElementBase &
+  (
+    | Extract<Shape, { type: "line" | "bezier" }>
+    | (Extract<Shape, { type: "rect" | "ellipse" }> & Rotated)
+  );
+export type SceneElement = StrokeElement | TextElement | AreaElement | ShapeElement;
 
 export type SceneDoc = { elements: SceneElement[]; background: Color };
 
@@ -92,11 +111,28 @@ const corners = (r: Rect): Point[] => [
   { x: r.x, y: r.y },
 ];
 
+/** Centro sobre el que giran rectángulos, elipses y textos */
+export function centerOf(el: Extract<SceneElement, Rotated & { type: "rect" | "ellipse" | "text" }>): Point {
+  if (el.type === "ellipse") return { x: el.cx, y: el.cy };
+  const { width, height } = el.type === "text" ? textSize(el) : el;
+  return { x: el.x + width / 2, y: el.y + height / 2 };
+}
+
 /** Puntos que recorren el elemento */
 export function outline(el: SceneElement): Point[] {
+  const points = straightOutline(el);
+  if (!("rotation" in el) || !el.rotation) return points;
+  const { rotation } = el;
+  const center = centerOf(el);
+  return points.map((p) => rotatePoint(p, center, rotation));
+}
+
+function straightOutline(el: SceneElement): Point[] {
   switch (el.type) {
     case "stroke":
       return el.points;
+    case "area":
+      return el.rings.flat();
     case "line":
       return [el.from, el.to];
     case "rect":
@@ -114,7 +150,7 @@ export function outline(el: SceneElement): Point[] {
 }
 
 const thickness = (el: SceneElement) =>
-  el.type === "text" ? 0 : el.type === "stroke" ? el.size : el.stroke ? el.strokeWidth : 0;
+  el.type === "text" || el.type === "area" ? 0 : el.type === "stroke" ? el.size : el.stroke ? el.strokeWidth : 0;
 
 export function elementBounds(el: SceneElement): Rect {
   const bounds = boundsOf(outline(el)) ?? { x: 0, y: 0, width: 0, height: 0 };
@@ -126,10 +162,11 @@ export function elementBounds(el: SceneElement): Rect {
  * inside = cuenta también el hueco de las formas sin relleno.
  */
 export function hits(el: SceneElement, p: Point, tolerance: number, inside: boolean): boolean {
-  if (el.type === "stroke" && el.erase) return false; // la goma no se ve: no se elige
+  if (el.hidden || (el.type === "stroke" && el.erase)) return false; // no se ve: no se elige
   const reach = thickness(el) / 2 + tolerance;
   if (!inRect(p, growRect(elementBounds(el), tolerance))) return false; // descarte rápido
-  if (el.type === "text") return true;
+  if (el.type === "text") return !el.rotation || inPolygon(p, outline(el));
+  if (el.type === "area") return inRings(p, el.rings);
 
   const points = outline(el);
   const area =
@@ -138,9 +175,49 @@ export function hits(el: SceneElement, p: Point, tolerance: number, inside: bool
   return distanceToPolyline(p, points) <= reach;
 }
 
-/** El elemento de más arriba bajo el punto */
-export function topElementAt(doc: SceneDoc, p: Point, tolerance: number, inside = true) {
-  return doc.elements.findLast((el) => hits(el, p, tolerance, inside)) ?? null;
+/** Dentro del contorno y fuera de los huecos */
+const inRings = (p: Point, rings: Point[][]) =>
+  rings.filter((ring) => inPolygon(p, ring)).length % 2 === 1;
+
+function polygonArea(points: Point[]): number {
+  let sum = 0;
+  points.forEach((a, i) => {
+    const b = points[(i + 1) % points.length];
+    sum += a.x * b.y - b.x * a.y;
+  });
+  return sum / 2; // el signo dice hacia qué lado gira: los huecos restan
+}
+
+/** Superficie interior (sin el borde) si el punto cae dentro; null si no */
+export function insideArea(el: SceneElement, p: Point): number | null {
+  if (el.type === "area") {
+    return inRings(p, el.rings)
+      ? Math.abs(el.rings.reduce((sum, ring) => sum + polygonArea(ring), 0))
+      : null;
+  }
+  const closed =
+    el.type === "rect" || el.type === "ellipse" || (el.type === "bezier" && el.closed);
+  if (!closed) return null;
+  const points = outline(el);
+  const border = thickness(el) / 2;
+  if (!inPolygon(p, points) || (border > 0 && distanceToPolyline(p, points) <= border)) return null;
+  const perimeter = points.reduce((sum, b, i) => (i ? sum + distance(points[i - 1], b) : 0), 0);
+  return Math.abs(polygonArea(points)) - perimeter * border;
+}
+
+/**
+ * El elemento de más arriba bajo el punto.
+ * inside = como en hits · locked = cuenta también los bloqueados
+ */
+export function topElementAt(
+  doc: SceneDoc,
+  p: Point,
+  tolerance: number,
+  { inside = true, locked = false } = {},
+) {
+  return (
+    doc.elements.findLast((el) => (locked || !el.locked) && hits(el, p, tolerance, inside)) ?? null
+  );
 }
 
 // ---------- Cambios (devuelven un elemento nuevo) ----------
@@ -149,6 +226,8 @@ export function translate(el: SceneElement, dx: number, dy: number): SceneElemen
   switch (el.type) {
     case "stroke":
       return { ...el, points: el.points.map(move) };
+    case "area":
+      return { ...el, rings: el.rings.map((ring) => ring.map(move)) };
     case "line":
       return { ...el, from: move(el.from), to: move(el.to) };
     case "ellipse":
@@ -177,6 +256,7 @@ export function paintElement(
   switch (el.type) {
     case "stroke":
     case "text":
+    case "area":
       return { ...el, color };
     case "line":
       return { ...el, stroke: color };
@@ -186,5 +266,7 @@ export function paintElement(
 }
 
 export function elementColor(el: SceneElement): Color | null {
-  return el.type === "stroke" || el.type === "text" ? el.color : (el.fill ?? el.stroke);
+  return el.type === "stroke" || el.type === "text" || el.type === "area"
+    ? el.color
+    : (el.fill ?? el.stroke);
 }

@@ -21,7 +21,7 @@ export function createElementEraserTool(): Tool<SceneDoc> {
         y: from.y + ((e.point.y - from.y) * i) / steps,
       };
       for (const el of host.doc().elements) {
-        if (!erased.has(el.id) && hits(el, p, reach, false)) erased.add(el.id);
+        if (!el.locked && !erased.has(el.id) && hits(el, p, reach, false)) erased.add(el.id);
       }
     }
     last = e.point;

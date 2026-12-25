@@ -16,6 +16,9 @@
 Varias herramientas comparten archivo cuando son la misma con otros ajustes:
 lápiz, bolígrafo, pincel, resaltador y goma de Canvas son `scene/freehand.ts` con distintos valores en `settings.ts`.
 
+Dentro de `scene/`, `objects.ts` es lo que el panel de Seleccionar puede hacer con lo elegido
+(mover, escalar, girar, bloquear, ordenar...) y `region.ts` encuentra la zona cerrada que pinta el Relleno.
+
 ## Cómo funciona una herramienta
 
 ```

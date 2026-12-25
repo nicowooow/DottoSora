@@ -1,9 +1,8 @@
-// Contenido del dialog de Ajustes: Proyecto · Exportar · Color de fondo
+// Contenido del dialog de Ajustes: Proyecto · Color de fondo
 import type { Layers } from "@dottosora/tools";
 import { useEscape } from "@utils/use-escape";
 import { useState } from "react";
 import ColorPill from "../ui/color-pill";
-import ExportSection from "./export-section";
 import { inputClass, Segmented } from "../forms/fields";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
@@ -131,7 +130,6 @@ export default function SettingsPanel({
           </p>
         </SectionPanel>
       )}
-      {project && <ExportSection project={project} onError={setStatus} />}
 
       {project && (
         <SectionPanel title="Color de fondo">

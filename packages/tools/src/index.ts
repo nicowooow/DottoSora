@@ -30,4 +30,4 @@ export { elementBounds, type SceneDoc, type SceneElement } from "./scene/element
 // Pixel Art
 export type { PixelCell, PixelObjects } from "./pixel/marks";
 export { drawPixels } from "./pixel/draw";
-export { pixelBounds, type PixelDoc } from "./pixel/doc";
+export { cellsContent, pixelBounds, type PixelDoc } from "./pixel/doc";

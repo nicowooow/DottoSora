@@ -1,8 +1,10 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import type { FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
+import type { Clip, FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
 import Header from "@components/layout/header";
 import ColorPicker from "@components/inputs/color-picker/color-picker";
+import ExportPanel from "@components/panels/export-panel";
+import ImportPanel, { type ImageImport } from "@components/panels/import-panel";
 import LayersPanel from "@components/panels/layers-panel";
 import ObjectPanel from "@components/panels/object-panel";
 import PixelPanel from "@components/panels/pixel-panel";
@@ -24,6 +26,7 @@ import type { Project } from "@/project/types";
 import { isTyping, useShortcuts } from "@utils/select-shortcut";
 import { useEscape } from "@utils/use-escape";
 import { usePanelSize } from "@utils/use-panel-size";
+import Dialog from "./dialog";
 import DrawingSurface from "./drawing-surface";
 import FormSuggestionBar from "./form-suggestion-bar";
 import Menu from "./menu";
@@ -91,6 +94,8 @@ export default function DrawingWorkspace({
       // localStorage bloqueado: vale hasta recargar
     }
   };
+  /** clip: lo seleccionado al abrir Exportar */
+  const [files, setFiles] = useState<{ kind: "import" | "export"; clip: Clip | null } | null>(null);
   const [colorOpen, setColorOpen] = useState(false);
   const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
 
@@ -199,6 +204,18 @@ export default function DrawingWorkspace({
       notify("Esa imagen no se puede leer");
     }
   };
+  /** Desde Importar. Falla si alguna no se puede leer */
+  const importImage = async (file: File, { ownLayer, original, cellsWide }: ImageImport) => {
+    // Antes de crear la capa: si la imagen está rota no se queda una vacía
+    const image = objects ? await readImage(file) : null;
+    const cells = pixels ? await imageToCells(file, sheetSize(project), cellsWide) : null;
+    if (ownLayer) layers.add(file.name.replace(/\.[^.]+$/, ""));
+    const reason = layers.blocked();
+    if (reason) throw new Error(reason);
+    switchToSelect();
+    if (image) objects?.addImage(image, { original });
+    if (cells) pixels?.paste({ kind: "pixels", cells });
+  };
   /** Con el botón no llega el evento "paste": hay que pedir permiso para leer */
   const pasteFromButton = async () => paste(await readSystem());
 
@@ -286,7 +303,28 @@ export default function DrawingWorkspace({
         onToggleGrid={() => setGuides({ grid: !grid, ruler })}
         rulerOn={ruler}
         onToggleRuler={() => setGuides({ grid, ruler: !ruler })}
+        onImport={() => setFiles({ kind: "import", clip: null })}
+        onExport={() => setFiles({ kind: "export", clip: chosen?.copy() ?? null })}
       />
+      <Dialog
+        open={files !== null}
+        onClose={() => setFiles(null)}
+        title={files?.kind === "import" ? "Importar" : "Exportar"}
+        className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(38rem,calc(100vw-2rem))]"
+      >
+        {files?.kind === "export" && <ExportPanel project={project} clip={files.clip} />}
+        {files?.kind === "import" && (
+          <ImportPanel
+            project={project}
+            layers={layers}
+            onImage={importImage}
+            onDone={(message) => {
+              setFiles(null);
+              notify(message);
+            }}
+          />
+        )}
+      </Dialog>
       <main>
         <DrawingSurface
           project={project}

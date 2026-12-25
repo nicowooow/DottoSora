@@ -72,6 +72,13 @@ export function paintPixels(doc: PixelDoc, cells: (Cell & { color: Color })[]): 
   return { ...base, grid: { ...base.grid, pixels } };
 }
 
+/** Una cuadrícula solo con estas celdas */
+export function cellsContent(cells: (Cell & { color: Color })[]): Placed {
+  const empty = { grid: createGrid(0, 0), origin: { x: 0, y: 0 }, infinite: true, background: "" };
+  const { grid, origin } = paintPixels(empty, cells);
+  return { grid, origin };
+}
+
 /**
  * Bote de pintura. En infinito, una zona abierta cambia el fondo.
  * contiguous = false: todas las celdas del mismo color, aunque no se toquen.

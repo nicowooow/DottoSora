@@ -19,6 +19,8 @@ export default function Header({
   onToggleGrid,
   rulerOn,
   onToggleRuler,
+  onImport,
+  onExport,
 }: {
   className?: string;
   /** El dibujo abierto: deshacer, rehacer y zoom */
@@ -32,6 +34,8 @@ export default function Header({
   onToggleGrid: () => void;
   rulerOn: boolean;
   onToggleRuler: () => void;
+  onImport: () => void;
+  onExport: () => void;
 }) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
 
@@ -90,6 +94,8 @@ export default function Header({
       title: "Ajustes de la herramienta",
       shortcut: "S",
     },
+    { tool: onImport, icon: "upload", title: "Importar", shortcut: "Mod+I" },
+    { tool: onExport, icon: "download", title: "Exportar", shortcut: "Mod+E" },
     {
       tool: openSettings,
       icon: "settings",

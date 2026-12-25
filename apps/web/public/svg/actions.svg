@@ -17,6 +17,22 @@
     </defs>
 
     <defs>
+        <symbol id="icon-download" viewBox="0 0 24 24" stroke="currentColor" fill="none">
+            <path d="M12 15V3" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="m7 10 5 5 5-5" />
+        </symbol>
+    </defs>
+
+    <defs>
+        <symbol id="icon-upload" viewBox="0 0 24 24" stroke="currentColor" fill="none">
+            <path d="M12 3v12" />
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <path d="m17 8-5-5-5 5" />
+        </symbol>
+    </defs>
+
+    <defs>
         <symbol id="icon-undo-2" viewBox="0 0 24 24" stroke="currentColor" fill="none">
             <path d="M9 14 4 9l5-5" />
             <path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" />

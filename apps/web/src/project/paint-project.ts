@@ -9,10 +9,10 @@ import { toPixelDoc, toSceneDoc } from "@/drawing/project-doc";
 import { sheetSize } from "./sheet";
 import type { Project } from "./types";
 
-/** Qué zona del dibujo se pinta */
-export function paintedArea(project: Project): Rect {
+/** Qué zona del dibujo se pinta. crop = solo lo dibujado, sin el resto de la hoja */
+export function paintedArea(project: Project, crop = false): Rect {
   const size = sheetSize(project);
-  if (size) return { x: 0, y: 0, ...size };
+  if (size && !crop) return { x: 0, y: 0, ...size };
   const nothing = { x: 0, y: 0, width: 1, height: 1 };
   const union = (rects: (Rect | null)[]) => unionRects(rects.filter((r) => r !== null)) ?? nothing;
   if (project.mode === "pixel-art") {
@@ -20,7 +20,7 @@ export function paintedArea(project: Project): Rect {
   }
   return growRect(
     union(toSceneDoc(project).layers.map((l) => l.visible ? visibleBounds(l.content) : null)),
-    20,
+    crop ? 0 : 20,
   );
 }
 
@@ -39,9 +39,9 @@ export function paintProject(
   out: HTMLCanvasElement,
   project: Project,
   scaleFor: (area: Rect) => number,
-  { transparent = false } = {},
+  { transparent = false, crop = false } = {},
 ) {
-  const area = paintedArea(project);
+  const area = paintedArea(project, crop);
   const scale = scaleFor(area);
   out.width = Math.max(1, Math.round(area.width * scale));
   out.height = Math.max(1, Math.round(area.height * scale));

@@ -219,6 +219,8 @@ export type LayerActions<Content> = {
   /** Lo que tapa el fondo entero (pintado con el bote) se quita al cambiar el fondo */
   withoutBackdrop: (content: Content) => Content;
   drawThumb: (canvas: HTMLCanvasElement, content: Content) => void;
+  /** Contenido de otro dibujo, preparado para este */
+  adopt: (content: Content) => Content;
 };
 
 export type Layers = ReturnType<typeof createLayers>;
@@ -275,11 +277,29 @@ export function createLayers<Content>(
     /** Por qué no se puede dibujar en la activa; null = se puede */
     blocked: () => whyBlocked(editor.doc(), active),
 
-    add() {
+    add(name?: string) {
       editor.settle();
       const { layers } = editor.doc();
       const used = layers.map((l) => Number(/^Capa (\d+)$/.exec(l.name)?.[1] ?? 0));
-      insert(newLayer(`Capa ${Math.max(0, ...used) + 1}`, actions.empty()), state().activeId);
+      insert(
+        newLayer(name ?? `Capa ${Math.max(0, ...used) + 1}`, actions.empty()),
+        state().activeId,
+      );
+    },
+
+    /** Encima de todas. Tienen que ser de un dibujo del mismo tipo */
+    addFrom(layers: Layer<unknown>[]) {
+      if (layers.length === 0) return;
+      editor.settle();
+      const copies = layers.map((l) => ({
+        ...l,
+        id: crypto.randomUUID(),
+        content: actions.adopt(l.content as Content),
+      }));
+      copies[0].clip = false; // no a la que ya había aquí
+      commit([...editor.doc().layers, ...copies]);
+      active.id = copies[copies.length - 1].id;
+      editor.redraw();
     },
 
     duplicate(id: string) {

@@ -1,38 +1,67 @@
-// Exportar el dibujo como PNG. Se pinta de nuevo a su tamaño real, así que
-// no depende del zoom ni de lo que se vea en pantalla.
+// Exportar el dibujo como archivo. Las imágenes se pintan de nuevo a su tamaño
+// real: no dependen del zoom ni de lo que se vea en pantalla.
+import type { Rect } from "@dottosora/core";
 import { sceneToSvg } from "@dottosora/tools";
 import { toSceneDoc } from "@/drawing/project-doc";
 import { loadProjectImages, paintedArea, paintProject } from "./paint-project";
-import type { Project, VectorialProject } from "./types";
+import type { Project } from "./types";
+
+export type ImageFormat = "png" | "jpeg" | "webp";
 
 /** Límite de los navegadores para el lado de un canvas */
 const MAX_SIDE = 16_384;
 
 /** Nombre de archivo válido en Windows/Mac (quita / \ : * ? " < > | ,) */
-export function fileName(project: Project) {
-  return project.name.replace(/[\\/:*?"<>|,]/g, "-").trim() || "dibujo";
+export function fileName(name: string) {
+  return name.replace(/[\\/:*?"<>|,]/g, "-").trim() || "dibujo";
 }
 
-/** scale: cuántas veces su tamaño real · transparent: sin el color de la hoja */
-export async function exportImage(
-  project: Project,
-  { scale, transparent }: { scale: number; transparent: boolean },
-): Promise<Blob> {
+/** La escala pedida, o la mayor que admite el navegador */
+export const allowedScale = (scale: number, { width, height }: Rect) =>
+  Math.min(scale, MAX_SIDE / Math.max(width, height));
+
+export type ImageOptions = {
+  format: ImageFormat;
+  /** Cuántas veces su tamaño real */
+  scale: number;
+  /** Sin el color de la hoja. JPG no sabe: sale en blanco */
+  transparent: boolean;
+  /** Solo lo dibujado, sin el resto de la hoja */
+  crop: boolean;
+  /** 0–1, para JPG y WebP */
+  quality: number;
+};
+
+export async function exportImage(project: Project, options: ImageOptions): Promise<Blob> {
   await loadProjectImages(project);
   const out = document.createElement("canvas");
-  paintProject(
-    out,
-    project,
-    ({ width, height }) => Math.min(scale, MAX_SIDE / Math.max(width, height)),
-    { transparent },
-  );
+  paintProject(out, project, (area) => allowedScale(options.scale, area), {
+    transparent: options.transparent,
+    crop: options.crop,
+  });
+  if (options.format === "jpeg") {
+    const ctx = out.getContext("2d")!;
+    ctx.resetTransform();
+    ctx.globalCompositeOperation = "destination-over"; // por debajo de lo dibujado
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+  }
 
+  const type = `image/${options.format}`;
   return new Promise((resolve, reject) =>
-    out.toBlob((blob) => (blob ? resolve(blob) : reject(new Error("toBlob"))), "image/png"),
+    out.toBlob(
+      // Si el navegador no sabe hacer ese formato, devuelve un PNG
+      (blob) => (blob?.type === type ? resolve(blob) : reject(new Error("toBlob"))),
+      type,
+      options.quality,
+    ),
   );
 }
 
-export function exportSvg(project: VectorialProject, { transparent }: { transparent: boolean }) {
+export function exportSvg(
+  project: Exclude<Project, { mode: "pixel-art" }>,
+  { transparent, crop }: Pick<ImageOptions, "transparent" | "crop">,
+) {
   const doc = toSceneDoc(project);
-  return sceneToSvg(doc, paintedArea(project), transparent ? null : doc.background);
+  return sceneToSvg(doc, paintedArea(project, crop), transparent ? null : doc.background);
 }

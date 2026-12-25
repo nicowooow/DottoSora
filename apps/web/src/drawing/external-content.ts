@@ -61,12 +61,21 @@ export async function readImage(blob: Blob): Promise<{ src: string } & Size> {
   return { src: canvas.toDataURL("image/webp", 0.92), ...size };
 }
 
-/** Para Pixel Art: una celda por píxel, encogida para que quepa en la hoja */
-export async function imageToCells(blob: Blob, sheet: Size | null): Promise<PixelCell[]> {
+/**
+ * Para Pixel Art: una celda por píxel, encogida para que quepa en la hoja.
+ * cellsWide = con ese ancho exacto, quepa o no
+ */
+export async function imageToCells(
+  blob: Blob,
+  sheet: Size | null,
+  cellsWide?: number,
+): Promise<PixelCell[]> {
   const image = await decode(blob);
   const { width, height } = sizeOf(image);
   const room = sheet ?? { width: PIXEL_SIDE, height: PIXEL_SIDE };
-  const scale = Math.min(1, room.width / width, room.height / height);
+  const scale = cellsWide
+    ? cellsWide / width
+    : Math.min(1, room.width / width, room.height / height);
   return readCells(toCanvas(image, width * scale, height * scale).ctx);
 }
 

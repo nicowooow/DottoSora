@@ -98,7 +98,7 @@ export default function LayersPanel({
           {/* Muy bajo, se desplaza todo esto; con sitio de sobra, solo la lista */}
           <div className="flex flex-col gap-3 min-h-0 flex-auto overflow-y-auto -m-1 p-1">
             <div className="flex justify-between shrink-0">
-              <LayerButton icon="plus" title="Capa nueva" onClick={layers.add} />
+              <LayerButton icon="plus" title="Capa nueva" onClick={() => layers.add()} />
               <LayerButton
                 icon="copy"
                 title="Duplicar capa"

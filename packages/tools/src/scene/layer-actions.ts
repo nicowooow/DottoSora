@@ -79,6 +79,7 @@ export const sceneLayerActions = (sheet: Size | null): LayerActions<SceneElement
   empty: () => [],
   isEmpty: (elements) => elements.length === 0,
   copy: (elements) => copyElements(elements, 0, 0),
+  adopt: (elements) => copyElements(elements, 0, 0),
   merge(lower, upper) {
     const erases = upper.content.some((el) => el.type === "stroke" && el.erase);
     // Juntar los elementos los deja editables, pero solo si se va a ver igual:

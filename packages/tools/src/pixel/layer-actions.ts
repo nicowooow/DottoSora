@@ -3,7 +3,7 @@ import { unionRects, type Color } from "@dottosora/core";
 import { createGrid, type Cell, type PixelGrid } from "@dottosora/pixel";
 import { drawLayers, newLayer, type Layer, type LayerActions, type LayeredDoc } from "../layers";
 import { fitThumb } from "../shared/thumb";
-import { getCell, pixelBounds, type PixelDoc } from "./doc";
+import { cellsContent, getCell, paintPixels, pixelBounds, type PixelDoc } from "./doc";
 import { drawPixels } from "./draw";
 
 /** origin = celda del dibujo donde empieza la cuadrícula */
@@ -38,6 +38,18 @@ export const pixelLayerActions = (
   }),
   isEmpty: (content) => pixelBounds(content) === null,
   copy: (content) => content, // nunca se modifica: se puede compartir
+  adopt({ grid, origin }) {
+    const cells = grid.pixels.flatMap((color, i) =>
+      color
+        ? [{ x: (i % grid.width) + origin.x, y: Math.floor(i / grid.width) + origin.y, color: limit(color) }]
+        : [],
+    );
+    if (!size) return cellsContent(cells);
+    // La hoja puede ser de otro tamaño: lo que no quepa se queda fuera
+    const empty = { grid: createGrid(size.width, size.height), origin: { x: 0, y: 0 } };
+    const { grid: painted } = paintPixels({ ...empty, infinite: false, background: "" }, cells);
+    return { ...empty, grid: painted };
+  },
   merge(lower, upper, background) {
     const rects = [lower, upper].map(({ content: { grid, origin } }) => ({
       ...origin, width: grid.width, height: grid.height,

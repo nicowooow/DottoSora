@@ -267,11 +267,14 @@ export function createObjects(
       return elements.length > 0 ? { kind: "scene", elements } : null;
     },
 
-    /** Imagen de fuera, en el centro de lo que se ve. Si no cabe, se encoge */
-    addImage({ src, width, height }: { src: string } & Size) {
+    /**
+     * Imagen de fuera, en el centro de lo que se ve. Si no cabe, se encoge.
+     * original = a su tamaño, aunque se salga
+     */
+    addImage({ src, width, height }: { src: string } & Size, { original = false } = {}) {
       const view = editor.visible();
       const room = sheet ?? view;
-      const fit = Math.min(1, (room.width * 0.9) / width, (room.height * 0.9) / height);
+      const fit = original ? 1 : Math.min(1, (room.width * 0.9) / width, (room.height * 0.9) / height);
       add([
         {
           id: newId(),

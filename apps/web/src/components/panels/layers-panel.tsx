@@ -1,4 +1,4 @@
-// Panel de capas, a la izquierda. Arriba, los ajustes de la activa; debajo, la
+// Panel de capas, abajo a la derecha. Arriba, los ajustes de la activa; debajo, la
 // lista: la primera es la que tapa a las demás, y al final está el fondo.
 import {
   useEffect, useRef, useState, useSyncExternalStore,
@@ -7,7 +7,9 @@ import {
 import { onImageLoad, type BlendMode, type Editor, type LayerInfo, type Layers } from "@dottosora/tools";
 import { Field } from "../forms/fields";
 import EditableText from "../inputs/editable-text";
+import ResizeEdges from "../ui/resize-edges";
 import UseSvg from "../ui/use-svg";
+import type { PanelSizeControls } from "@utils/use-panel-size";
 
 const BLENDS: Record<BlendMode, string> = {
   "source-over": "Normal",
@@ -30,10 +32,12 @@ const THUMB = { width: 96, height: 72 };
 export default function LayersPanel({
   editor,
   layers,
+  panelSize,
   onClose,
 }: {
   editor: Editor;
   layers: Layers;
+  panelSize: PanelSizeControls;
   onClose: () => void;
 }) {
   const state = useSyncExternalStore(editor.subscribe, layers.state);
@@ -62,134 +66,144 @@ export default function LayersPanel({
   return (
     <aside
       aria-label="Capas"
-      className="fixed left-[calc(0.5rem+var(--ruler))] top-[calc(0.5rem+var(--ruler))] bottom-18 z-10 w-60 pointer-events-none"
+      className="fixed right-2 top-[calc(4rem+var(--ruler))] bottom-18 z-10 flex flex-col justify-end pointer-events-none"
+      style={{ width: panelSize.size.width }}
     >
       {/* Apagado como las barras, para no tapar el dibujo. Se enciende al usarlo,
           también al escribir un nombre o con el teclado */}
-      <div className="dialog-box flex flex-col gap-3 p-3 max-h-full pointer-events-auto text-fg opacity-40 hover:opacity-100 has-focus-visible:opacity-100">
-        <div className="flex items-center justify-between gap-2">
-          <h2 className="font-silk text-sm">Capas</h2>
-          <button
-            type="button"
-            title="Cerrar (Shift+C)"
-            aria-label="Cerrar las capas"
-            onClick={onClose}
-            className="cursor-pointer px-2 text-muted hover:text-fg"
-          >
-            ✕
-          </button>
+      <div
+        className="relative flex flex-col max-h-full pointer-events-auto text-fg opacity-40 hover:opacity-100 has-focus-visible:opacity-100"
+        style={{ height: panelSize.size.height ?? undefined }}
+      >
+        <div className="dialog-box flex flex-col gap-3 p-3 min-h-0 flex-auto">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-silk text-sm">Capas</h2>
+            <button
+              type="button"
+              title="Cerrar (Shift+C)"
+              aria-label="Cerrar las capas"
+              onClick={onClose}
+              className="cursor-pointer px-2 text-muted hover:text-fg"
+            >
+              ✕
+            </button>
+          </div>
+
+          {/* Muy bajo, se desplaza todo esto; con sitio de sobra, solo la lista */}
+          <div className="flex flex-col gap-3 min-h-0 flex-auto overflow-y-auto -m-1 p-1">
+            <div className="flex justify-between shrink-0">
+              <LayerButton icon="plus" title="Capa nueva" onClick={layers.add} />
+              <LayerButton
+                icon="copy"
+                title="Duplicar capa"
+                onClick={() => layers.duplicate(active.id)}
+              />
+              <LayerButton
+                icon="arrow-down-to-line"
+                title="Unir con la de debajo"
+                disabled={!layers.canMerge(active.id)}
+                onClick={() => layers.mergeDown(active.id)}
+              />
+              <LayerButton
+                icon="scissors"
+                title="Vaciar capa"
+                disabled={active.locked}
+                onClick={() => layers.clear(active.id)}
+              />
+              <LayerButton
+                icon="trash-2"
+                title="Eliminar capa"
+                disabled={shown.length < 2}
+                onClick={() => layers.remove(active.id)}
+              />
+            </div>
+
+            <Field label={`Opacidad: ${Math.round(active.opacity * 100)}%`}>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={active.opacity}
+                onChange={(e) => layers.change(active.id, { opacity: e.target.valueAsNumber })}
+                className="i-range w-full"
+              />
+            </Field>
+            <Field label="Mezcla con lo de debajo">
+              <select
+                value={active.blend}
+                onChange={(e) => {
+                  layers.change(active.id, { blend: e.target.value as BlendMode });
+                  e.target.blur(); // con el foco aquí no valdrían los atajos
+                }}
+                className="px-select w-full"
+              >
+                {Object.entries(BLENDS).map(([value, label]) => (
+                  <option key={value} value={value}>{label}</option>
+                ))}
+              </select>
+            </Field>
+            <label
+              className={`flex items-center gap-2 text-xs ${isBottom ? "opacity-40" : "cursor-pointer"}`}
+              title="Solo se ve donde hay algo pintado en la capa de debajo"
+            >
+              <input
+                type="checkbox"
+                checked={active.clip}
+                disabled={isBottom}
+                onChange={(e) => layers.change(active.id, { clip: e.target.checked })}
+                className="accent-glow"
+              />
+              Recortar a la de debajo
+            </label>
+
+            <ul ref={listRef} className="flex flex-col flex-auto overflow-y-auto min-h-22 border-y-2 border-deep">
+              {shown.map((layer, i) => (
+                <LayerRow
+                  key={layer.id}
+                  layer={layer}
+                  layers={layers}
+                  background={state.background}
+                  active={layer === active}
+                  dragged={drag?.id === layer.id}
+                  lineAbove={drag?.gap === i}
+                  lineBelow={i === shown.length - 1 && drag?.gap === shown.length}
+                  gripProps={{
+                    onPointerDown: (e: PointerEvent) => {
+                      if (e.button !== 0) return;
+                      e.currentTarget.setPointerCapture(e.pointerId);
+                      setDrag({ id: layer.id, gap: i });
+                    },
+                    onPointerMove: (e: PointerEvent) => {
+                      if (drag) setDrag({ ...drag, gap: gapAt(e.clientY) });
+                    },
+                    onPointerUp: drop,
+                    onPointerCancel: () => setDrag(null),
+                    onKeyDown: (e: KeyboardEvent) => {
+                      const by = { ArrowUp: 1, ArrowDown: -1 }[e.key];
+                      if (!by) return;
+                      e.preventDefault();
+                      e.stopPropagation(); // que no mueva también lo seleccionado
+                      layers.move(layer.id, shown.length - 1 - i + by);
+                    },
+                  }}
+                />
+              ))}
+            </ul>
+
+            <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
+              {state.background === "transparent" ? "Fondo (transparente)" : "Fondo"}
+              <input
+                type="color"
+                aria-label="Color del fondo"
+                value={state.background === "transparent" ? "#000000" : state.background}
+                onChange={(e) => layers.setBackground(e.target.value)}
+                className="px-color h-8! w-16!"
+              />
+            </label>
+          </div>
         </div>
-
-        <div className="flex justify-between">
-          <LayerButton icon="plus" title="Capa nueva" onClick={layers.add} />
-          <LayerButton
-            icon="copy"
-            title="Duplicar capa"
-            onClick={() => layers.duplicate(active.id)}
-          />
-          <LayerButton
-            icon="arrow-down-to-line"
-            title="Unir con la de debajo"
-            disabled={!layers.canMerge(active.id)}
-            onClick={() => layers.mergeDown(active.id)}
-          />
-          <LayerButton
-            icon="scissors"
-            title="Vaciar capa"
-            disabled={active.locked}
-            onClick={() => layers.clear(active.id)}
-          />
-          <LayerButton
-            icon="trash-2"
-            title="Eliminar capa"
-            disabled={shown.length < 2}
-            onClick={() => layers.remove(active.id)}
-          />
-        </div>
-
-        <Field label={`Opacidad: ${Math.round(active.opacity * 100)}%`}>
-          <input
-            type="range"
-            min={0}
-            max={1}
-            step={0.05}
-            value={active.opacity}
-            onChange={(e) => layers.change(active.id, { opacity: e.target.valueAsNumber })}
-            className="i-range w-full"
-          />
-        </Field>
-        <Field label="Mezcla con lo de debajo">
-          <select
-            value={active.blend}
-            onChange={(e) => {
-              layers.change(active.id, { blend: e.target.value as BlendMode });
-              e.target.blur(); // con el foco aquí no valdrían los atajos
-            }}
-            className="px-select w-full"
-          >
-            {Object.entries(BLENDS).map(([value, label]) => (
-              <option key={value} value={value}>{label}</option>
-            ))}
-          </select>
-        </Field>
-        <label
-          className={`flex items-center gap-2 text-xs ${isBottom ? "opacity-40" : "cursor-pointer"}`}
-          title="Solo se ve donde hay algo pintado en la capa de debajo"
-        >
-          <input
-            type="checkbox"
-            checked={active.clip}
-            disabled={isBottom}
-            onChange={(e) => layers.change(active.id, { clip: e.target.checked })}
-            className="accent-glow"
-          />
-          Recortar a la de debajo
-        </label>
-
-        <ul ref={listRef} className="flex flex-col overflow-y-auto min-h-16 border-y-2 border-deep">
-          {shown.map((layer, i) => (
-            <LayerRow
-              key={layer.id}
-              layer={layer}
-              layers={layers}
-              background={state.background}
-              active={layer === active}
-              dragged={drag?.id === layer.id}
-              lineAbove={drag?.gap === i}
-              lineBelow={i === shown.length - 1 && drag?.gap === shown.length}
-              gripProps={{
-                onPointerDown: (e: PointerEvent) => {
-                  if (e.button !== 0) return;
-                  e.currentTarget.setPointerCapture(e.pointerId);
-                  setDrag({ id: layer.id, gap: i });
-                },
-                onPointerMove: (e: PointerEvent) => {
-                  if (drag) setDrag({ ...drag, gap: gapAt(e.clientY) });
-                },
-                onPointerUp: drop,
-                onPointerCancel: () => setDrag(null),
-                onKeyDown: (e: KeyboardEvent) => {
-                  const by = { ArrowUp: 1, ArrowDown: -1 }[e.key];
-                  if (!by) return;
-                  e.preventDefault();
-                  e.stopPropagation(); // que no mueva también lo seleccionado
-                  layers.move(layer.id, shown.length - 1 - i + by);
-                },
-              }}
-            />
-          ))}
-        </ul>
-
-        <label className="flex items-center justify-between gap-2 text-xs cursor-pointer">
-          {state.background === "transparent" ? "Fondo (transparente)" : "Fondo"}
-          <input
-            type="color"
-            aria-label="Color del fondo"
-            value={state.background === "transparent" ? "#000000" : state.background}
-            onChange={(e) => layers.setBackground(e.target.value)}
-            className="px-color h-8! w-16!"
-          />
-        </label>
+        <ResizeEdges {...panelSize} />
       </div>
     </aside>
   );

@@ -1,4 +1,4 @@
-// Menú lateral derecho. No es un <dialog>: se puede seguir dibujando con él abierto.
+// Menú lateral derecho, al lado de las capas si están abiertas. No es un <dialog>: se puede seguir dibujando con él abierto.
 import type { ReactNode } from "react";
 
 export default function SidePanel({
@@ -15,7 +15,7 @@ export default function SidePanel({
     // panel deja pasar el puntero al lienzo
     <aside
       aria-label={title}
-      className="fixed right-2 top-[calc(4rem+var(--ruler))] bottom-18 z-10 w-[min(20rem,calc(100vw-1rem))] pointer-events-none"
+      className="fixed right-[calc(0.5rem+var(--layers))] top-[calc(4rem+var(--ruler))] bottom-18 z-10 w-[min(20rem,calc(100vw-1rem))] pointer-events-none"
     >
       <div className="dialog-box flex flex-col gap-3 p-4 max-h-full pointer-events-auto text-fg">
         <div className="flex items-center justify-between gap-2">

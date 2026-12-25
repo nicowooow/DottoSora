@@ -23,6 +23,7 @@ import { sheetSize } from "@/project/sheet";
 import type { Project } from "@/project/types";
 import { isTyping, useShortcuts } from "@utils/select-shortcut";
 import { useEscape } from "@utils/use-escape";
+import { usePanelSize } from "@utils/use-panel-size";
 import DrawingSurface from "./drawing-surface";
 import Menu from "./menu";
 import SidePanel from "./side-panel";
@@ -32,6 +33,10 @@ const DEFAULT_COLOR = "#5FE6F0";
 const NOTICE_MS = 1200;
 
 const LAYERS_KEY = "dottosora:layers-panel";
+const LAYERS_SIZE_KEY = "dottosora:layers-size";
+const LAYERS_SIZE = { width: 240, height: null };
+/** De ancho cambia poco: no necesita ocupar más */
+const LAYERS_LIMITS = { minWidth: 200, maxWidth: 360, minHeight: 160 };
 /** Abierto, salvo que se cerrara o la pantalla sea estrecha */
 const startsWithLayers = () => {
   try {
@@ -76,6 +81,7 @@ export default function DrawingWorkspace({
 
   const { grid, ruler } = project.guides ?? { grid: startsWithGrid(project), ruler: false };
   const [layersOpen, setLayersOpen] = useState(startsWithLayers);
+  const layersSize = usePanelSize(LAYERS_SIZE_KEY, LAYERS_SIZE, LAYERS_LIMITS);
   const toggleLayers = () => {
     setLayersOpen(!layersOpen);
     try {
@@ -255,13 +261,13 @@ export default function DrawingWorkspace({
 
   return (
     // --ruler: lo que bajan los botones de arriba para no quedar sobre la regla
-    // --layers: lo que ocupa el panel de capas a la izquierda
+    // --layers: lo que ocupa el panel de capas a la derecha
     <div
       className="contents"
       style={
         {
           "--ruler": `${ruler ? RULER_SIZE : 0}px`,
-          "--layers": layersOpen ? "calc(15.5rem + var(--ruler))" : "0px",
+          "--layers": layersOpen ? `${layersSize.size.width + 8}px` : "0px",
         } as CSSProperties
       }
     >
@@ -286,7 +292,14 @@ export default function DrawingWorkspace({
           grid={grid}
           ruler={ruler}
         />
-        {layersOpen && <LayersPanel editor={editor} layers={layers} onClose={toggleLayers} />}
+        {layersOpen && (
+          <LayersPanel
+            editor={editor}
+            layers={layers}
+            panelSize={layersSize}
+            onClose={toggleLayers}
+          />
+        )}
         {colorOpen && (
           <ColorPicker
             project={project}

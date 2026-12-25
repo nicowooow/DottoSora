@@ -69,7 +69,7 @@ export default function OpenProject({
       />
 
       {source === "browser" && (
-        <ul className="flex flex-col gap-2 max-h-[50dvh] overflow-y-auto pr-4">
+        <ul className="flex flex-col gap-2 max-h-[50dvh] overflow-y-auto -m-1 p-1 pr-4">
           {projects === null && !error && (
             <li className="text-muted">Cargando…</li>
           )}

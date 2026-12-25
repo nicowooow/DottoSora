@@ -132,6 +132,16 @@ body,
   :where(.parent-clic-btn):active & {
     transform: scale(0.9);
   }
+
+  /* En un botón con caja no crece: empujaría lo de al lado y sacaría la barra
+     de scroll del panel. Se ilumina el borde, y al pulsar se encoge un poco */
+  &.dialog-box:hover {
+    transform: none;
+    --dialog-border: var(--color-glow);
+  }
+  &.dialog-box:active {
+    transform: scale(0.97);
+  }
 }
 
 [id$="-canvas"] {

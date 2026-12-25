@@ -56,7 +56,7 @@ export default function NewProjectForm({
       }}
     >
       {/* Zona con scroll: el formulario puede ser más alto que la pantalla */}
-      <div className="flex flex-col gap-4 max-h-[65dvh] overflow-y-auto pr-4">
+      <div className="flex flex-col gap-4 max-h-[65dvh] overflow-y-auto -m-1 p-1 pr-4">
         <Field label="Nombre">
           <input
             type="text"

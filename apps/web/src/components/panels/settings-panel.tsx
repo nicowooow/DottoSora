@@ -127,7 +127,7 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   };
 
   return (
-    <div className="flex flex-col gap-4 max-h-[60dvh] overflow-y-auto pr-4">
+    <div className="flex flex-col gap-4 max-h-[60dvh] overflow-y-auto -m-1 p-1 pr-4">
       {project && (
         <SectionPanel title="Proyecto">
           <label className="flex flex-col gap-1">

@@ -5,6 +5,7 @@ import { createHandTool } from "../shared/hand";
 import { drawRing, withEraserRing } from "../shared/eraser-ring";
 import type { Tool } from "../tool";
 import { createBezierTool } from "./bezier";
+import { createCutEraserTool } from "./cut-eraser";
 import { createElementEraserTool, eraserReach } from "./element-eraser";
 import type { SceneDoc } from "./elements";
 import { createFillTool } from "./fill";
@@ -16,8 +17,25 @@ import { createSelectionTool } from "./selection";
 import { createShapeTool } from "./shape";
 import { createTextTool } from "./text";
 
+/** La goma, según su ajuste. No cambia a mitad de un gesto */
+function createEraserTool(byPath: Tool<SceneDoc>): Tool<SceneDoc> {
+  const whole = createElementEraserTool();
+  let active = whole;
+  return {
+    cursor: "crosshair",
+    down(e, host) {
+      active = host.style().eraseBy === "path" ? byPath : whole;
+      active.down?.(e, host);
+    },
+    move: (e, host, pressed) => active.move?.(e, host, pressed),
+    up: (e, host) => active.up?.(e, host),
+    cancel: (host) => active.cancel?.(host) ?? false,
+    leave: (host) => active.leave?.(host),
+  };
+}
+
 /**
- * eraser: "stroke" borra a trozos (Canvas) · "element" borra enteros (Vectorial)
+ * eraser: al borrar por donde pasa, "stroke" tapa (Canvas) · "element" corta (Vectorial)
  * sheet: tamaño de la hoja; null = infinita
  * seen: el dibujo entero, para el bote de pintura
  */
@@ -36,12 +54,14 @@ export function createSceneTools(
     pen: createFreehandTool(sheet, { forms }),
     brush: createFreehandTool(sheet, { forms }),
     highlighter: createFreehandTool(sheet, { forms }),
-    eraser:
-      eraser === "stroke"
-        ? withEraserRing(createFreehandTool(sheet, { erase: true }), (ctx, scale, at, host) =>
-            drawRing(ctx, scale, at, host.style().size / 2))
-        : withEraserRing(createElementEraserTool(), (ctx, scale, at, host) =>
-            drawRing(ctx, scale, at, eraserReach(host.style().size, scale))),
+    eraser: withEraserRing(
+      createEraserTool(eraser === "stroke" ? createFreehandTool(sheet, { erase: true }) : createCutEraserTool()),
+      (ctx, scale, at, host) => {
+        const { size, eraseBy } = host.style();
+        const exact = eraser === "stroke" && eraseBy === "path";
+        drawRing(ctx, scale, at, exact ? size / 2 : eraserReach(size, scale));
+      },
+    ),
     fill: createFillTool(sheet, seen),
     line: createShapeTool("line"),
     rect: createShapeTool("rect"),

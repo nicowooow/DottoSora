@@ -41,7 +41,7 @@ Paletas como PICO-8 o Game Boy, tramas, luces y sombras, y lápiz sin esquinas d
 ## Qué más hace
 
 - **Capas** con opacidad, modos de mezcla, recorte y bloqueo.
-- **Selección rápida**: el clic derecho selecciona con cualquier herramienta, y el selector de color cambia todo lo elegido a la vez.
+- **Selección rápida**: el clic derecho es el lazo, con cualquier herramienta, y el selector de color cambia todo lo elegido a la vez.
 - **Reconoce formas**: dibuja un círculo o una flecha a mano y te ofrece la versión perfecta (Canvas y Vectorial).
 - **Lienzo infinito** o una hoja del tamaño que quieras, con cuadrícula y regla.
 - **Exporta** a PNG, JPG, WebP, SVG (solo en Vectorial) o como proyecto: el dibujo entero, lo elegido o una zona.
@@ -60,7 +60,8 @@ Los dibujos se guardan en una galería por modo, con carpetas, recientes y papel
 | Tecla | Qué hace |
 |---|---|
 | `P` · `N` · `B` · `E` | Lápiz · Bolígrafo · Pincel · Goma (en Pixel Art, solo Lápiz y Goma) |
-| `V` o clic derecho | Seleccionar |
+| `V` | Seleccionar |
+| `L` o clic derecho | Lazo |
 | `C` | Color |
 | `S` | Ajustes de la herramienta |
 | `+` · `-` | Cambiar el grosor |

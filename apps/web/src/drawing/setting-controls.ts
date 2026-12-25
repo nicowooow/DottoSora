@@ -37,8 +37,9 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   opacity: { ...percent("Opacidad"), min: 0.05 } as SettingControl,
   thinning: percent("Variación de grosor"),
   pressure: percent("Presión del lápiz"),
+  widthBy: choice("El grosor cambia con", [["stroke", "El trazo"], ["pressure", "La presión del lápiz"]]),
   taper: percent("Puntas finas"),
-  calligraphy: percent("Caligrafía con ratón (grueso al bajar)"),
+  calligraphy: percent("Caligrafía (grueso al bajar)"),
   grain: percent("Textura de lápiz"),
   brushType: choice("Tipo de pincel", [
     ["ink", "Tinta"],
@@ -50,6 +51,7 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   stamp: { label: "Mis pinceles", type: "tip" },
   spacing: { ...percent("Separación"), min: 0.05, max: 3 } as SettingControl,
   follow: choice("Dirección de la punta", [[false, "Fija"], [true, "Sigue el trazo"]]),
+  eraseBy: choice("Qué borra", [["path", "Por donde pasa"], ["element", "El trazo completo"]]),
   forms: choice("Reconocer formas", [["off", "No"], ["ask", "Preguntar"], ["always", "Siempre"]]),
   writing: choice("Al escribir a mano", [["off", "Nada"], ["ask", "Ofrecer pasarlo a texto"]]),
   smoothing: percent("Suavidad del borde"),

@@ -118,7 +118,7 @@ export default function DrawingSurface({
         onMouseDown={(e) => {
           if (e.button === 1) e.preventDefault();
         }}
-        // El botón derecho es Seleccionar: sin el menú del navegador
+        // El botón derecho es el Lazo: sin el menú del navegador
         onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
           // Botón central = Mano, con cualquier herramienta activa

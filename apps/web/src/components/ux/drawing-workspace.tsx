@@ -35,6 +35,7 @@ import FormSuggestionBar from "./form-suggestion-bar";
 import WritingBar from "./writing-bar";
 import Menu from "./menu";
 import SidePanel from "./side-panel";
+import TabletDialog from "./tablet-dialog";
 import ZonePicker from "./zone-picker";
 
 const DEFAULT_COLOR = "#5FE6F0";
@@ -172,7 +173,7 @@ export default function DrawingWorkspace({
 
   // ---------- Copiar y pegar ----------
   const chosen = objects ?? pixels;
-  // ---------- Seleccionar con el botón derecho ----------
+  // ---------- Lazo con el botón derecho ----------
   /** Al editor ya, y no en el efecto: la pulsación que viene detrás es para ella */
   const switchNow = (next: ActiveTool) => {
     editor.setTool(next.current);
@@ -185,9 +186,9 @@ export default function DrawingWorkspace({
   };
   const onPress = (e: EditorPointer, right: boolean) => {
     if (right) {
-      if (toolId === "select" || toolId === "lasso") return;
+      if (toolId === "lasso") return;
       setLender(tool);
-      switchNow({ current: "select", previous: toolId });
+      switchNow({ current: "lasso", previous: toolId });
     } else if (!e.shift && !editor.holds(e)) giveBack(); // fuera de lo elegido: a seguir dibujando
   };
   const giveBackIfEmpty = () => {
@@ -447,6 +448,7 @@ export default function DrawingWorkspace({
         {canReadHandwriting && objects && toolId && setups[toolId]?.keys.includes("writing") && style.writing === "ask" && (
           <WritingBar objects={objects} look={{ ...setups.text!.initial, ...settings.text }} raised={suggestion !== null} />
         )}
+        <TabletDialog enabled={toolId !== null && (setups[toolId]?.keys.includes("smoothing") ?? false)} />
         {notice && (
           <p
             role="status"

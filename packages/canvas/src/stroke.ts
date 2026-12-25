@@ -25,6 +25,8 @@ export type Stroke = {
   stamp?: StampBrush;
   /** Tacto de este trazo; lo que falte sale de defaultStrokeOptions */
   feel?: StrokeFeel;
+  /** Extremos cortados con la goma: ahí no hay punta fina */
+  cut?: { start?: boolean; end?: boolean };
 };
 
 /** Solo números: así el trazo se puede guardar en JSON */
@@ -44,7 +46,7 @@ export const defaultStrokeOptions: StrokeOptions = {
  * Puntas finas: el trazo empieza y termina afinándose, como al escribir.
  * amount: 0 = puntas redondas, 1 = lo más largas posible.
  */
-function taperOptions({ points, size, feel }: Stroke): StrokeOptions {
+function taperOptions({ points, size, feel, cut }: Stroke): StrokeOptions {
   const amount = feel?.taper ?? 0;
   if (amount === 0) return {};
   let length = 0;
@@ -55,7 +57,10 @@ function taperOptions({ points, size, feel }: Stroke): StrokeOptions {
   if (length < size * 1.5) return {};
   const taper = amount * Math.min(size * 8, length / 2);
   // La salida se afina más que la entrada
-  return { start: { taper: taper * 0.6 }, end: { taper } };
+  return {
+    ...(!cut?.start && { start: { taper: taper * 0.6 } }),
+    ...(!cut?.end && { end: { taper } }),
+  };
 }
 
 /** Contorno del trazo: polígono [[x, y], ...] */

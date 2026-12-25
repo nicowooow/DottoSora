@@ -64,6 +64,18 @@ export default function ToolPanel({
         />
       ))}
 
+      {(keys.includes("pressure") || (keys.includes("widthBy") && settings.widthBy === "pressure")) && (
+        <p className="text-sm text-muted">
+          Si al apretar no cambia el grosor, activa Windows Ink en el programa
+          de tu tableta: sin eso se presenta como un ratón.
+        </p>
+      )}
+      {mode === "vectorial" && keys.includes("eraseBy") && settings.eraseBy === "path" && (
+        <p className="text-sm text-muted">
+          Corta trazos, líneas y contornos. Los textos, las imágenes y las
+          formas con relleno, flecha o línea discontinua no se pueden cortar.
+        </p>
+      )}
       {keys.includes("forms") && settings.forms !== "off" && (
         <p className="text-sm text-muted">
           Si al terminar te quedas quieto sin soltar, se convierte en la forma

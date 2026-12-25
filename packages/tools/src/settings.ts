@@ -15,6 +15,8 @@ export type ToolSettings = {
   thinning: number;
   /** Cuánto cambia el grosor con la presión de un lápiz de verdad. Gana el mayor de este y thinning */
   pressure: number;
+  /** Con lápiz: stroke = como con ratón (velocidad y caligrafía) · pressure = lo que se aprieta */
+  widthBy: "stroke" | "pressure";
   /** Puntas finas al empezar y terminar */
   taper: number;
   smoothing: number;
@@ -34,6 +36,8 @@ export type ToolSettings = {
   forms: "off" | "ask" | "always";
   /** Ofrecer pasar a texto lo que parece escrito */
   writing: "off" | "ask";
+  /** Goma: solo por donde pasa, o el elemento entero */
+  eraseBy: "path" | "element";
   // --- formas ---
   shapeMode: "outline" | "fill" | "both";
   /** Solo con shapeMode "both"; si no, se usa el color activo */
@@ -99,6 +103,8 @@ export const DEFAULTS: ToolSettings = {
   opacity: 1,
   thinning: 0.5,
   pressure: 0,
+  widthBy: "pressure",
+  eraseBy: "path",
   taper: 0,
   calligraphy: 0,
   grain: 0,
@@ -173,12 +179,18 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
       return s.fillTarget === "area";
     case "pixelPerfect":
       return s.size === 1;
+    case "opacity":
+    case "mirror":
+      return s.eraseBy === "path"; // la goma de elementos enteros no los usa
     case "calligraphy":
+      return s.brushType !== "airbrush" && s.widthBy === "stroke";
+    case "widthBy":
     case "thinning":
       return s.brushType !== "airbrush"; // siempre redondo y del mismo ancho
     case "taper":
     case "smoothing":
     case "streamline":
+      if (s.eraseBy === "element") return false;
       return s.brushType !== "airbrush" && s.brushType !== "stamp";
     case "grain":
       return s.brushType !== "stamp";
@@ -223,16 +235,18 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     pressure: 0.6,
     streamline: 0.6,
   }),
-  brush: setup(["brushType", "stamp", "spacing", "follow", "calligraphy", ...FREEHAND], {
+  brush: setup(["brushType", "stamp", "spacing", "follow", "widthBy", "calligraphy", ...FREEHAND], {
     size: 14,
+    widthBy: "stroke",
     calligraphy: 0.8,
     thinning: 0.85,
     taper: 0.6,
   }),
   highlighter: setup(FREEHAND, { size: 24, opacity: 0.35, thinning: 0 }),
-  eraser: setup(eraser === "stroke" ? ["size", "opacity", "mirror", "streamline"] : ["size"], {
+  eraser: setup(eraser === "stroke" ? ["eraseBy", "size", "opacity", "mirror", "streamline"] : ["eraseBy", "size"], {
     size: 16,
     thinning: 0,
+    eraseBy: eraser === "stroke" ? "path" : "element",
   }),
   fill: setup(["fillTarget", "gap"]),
   eyedropper: setup(["returnToPrevious"]),

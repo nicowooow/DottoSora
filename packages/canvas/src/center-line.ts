@@ -40,7 +40,7 @@ function steady(points: Point[], streamline: number, size: number): Point[] {
  * Rellena los huecos con una curva que pasa por todos los puntos (Catmull-Rom
  * centrípeta: no hace bucles en las esquinas). Si no, se verían rectas y picos.
  */
-function fillGaps(points: Point[], step: number): Point[] {
+export function fillGaps(points: Point[], step: number): Point[] {
   const out = [points[0]];
   for (let i = 1; i < points.length; i++) {
     const b = points[i - 1], c = points[i];

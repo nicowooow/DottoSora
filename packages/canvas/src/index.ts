@@ -6,6 +6,7 @@ export {
   drawStroke,
   outlineToSvgPath,
 } from "./stroke";
+export { fillGaps } from "./center-line";
 export { strokeLayers, type BrushType, type StrokeLayer } from "./brushes";
 export {
   hasTip, onTipsChange, registerTip, removeTip, stampedImage, tipCells,

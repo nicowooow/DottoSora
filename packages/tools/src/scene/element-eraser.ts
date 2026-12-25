@@ -1,5 +1,5 @@
-// Goma del modo Vectorial: borra elementos enteros al pasar por encima.
-// (La de Canvas borra a trozos: es FREEHAND.eraser, en freehand.ts)
+// Goma que borra elementos enteros al pasar por encima.
+// (Por donde pasa: en Canvas, freehand.ts; en Vectorial, cut-eraser.ts)
 import { distance, type Point } from "@dottosora/core";
 import type { Tool, ToolHost, ToolPointer } from "../tool";
 import { hits, removeElements, type SceneDoc } from "./elements";

@@ -9,6 +9,7 @@
 // `invoke("nombre")` de @tauri-apps/api, por ejemplo para guardar archivos.
 
 mod handwriting;
+mod tablet;
 mod web_bridge;
 mod web_import;
 
@@ -18,6 +19,7 @@ pub fn run() {
     .manage(web_import::WebImport::default())
     .invoke_handler(tauri::generate_handler![
       handwriting::handwriting_to_text,
+      tablet::tablet_connected,
       web_import::web_import_start,
       web_import::web_import_open,
       web_import::web_import_wait,

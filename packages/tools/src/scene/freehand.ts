@@ -96,13 +96,13 @@ export function createFreehandTool(
     down(e, host) {
       dismiss(host);
       straight = false;
-      const pen = e.point.pressure !== undefined;
       const active = host.style();
+      const pen = e.point.pressure !== undefined && active.widthBy === "pressure";
       const style = pen
         ? { ...active, thinning: Math.max(active.thinning, active.pressure) }
         : active;
       const { thinning, calligraphy, mirror } = style;
-      // Con grosor fijo no hace falta; con lápiz manda lo que se aprieta
+      // Con grosor fijo no hace falta; si manda lo que se aprieta, tampoco
       speedPressure =
         thinning > 0 && !pen
           ? createSpeedPressure(e.screen.x, e.screen.y, e.time, calligraphy)

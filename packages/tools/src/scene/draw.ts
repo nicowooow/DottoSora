@@ -1,20 +1,14 @@
 // Pinta la escena. ctx ya viene con el zoom y el desplazamiento puestos.
-import { strokeFill, strokeToPath } from "@dottosora/canvas";
+import { drawStroke } from "@dottosora/canvas";
 import { drawShape } from "@dottosora/vector";
 import {
-  centerOf, TEXT_LINE_HEIGHT, textFont,
-  type AreaElement, type SceneElement, type StrokeElement,
+  centerOf, isRotated, TEXT_LINE_HEIGHT, textFont,
+  type AreaElement, type SceneElement,
 } from "./elements";
+import { imageOf } from "./images";
 
-// El contorno de un trazo es caro de calcular. Como los elementos no se
-// modifican (se crean nuevos), vale mientras exista ese mismo objeto.
-const paths = new WeakMap<StrokeElement, Path2D>();
-function strokePath(el: StrokeElement) {
-  let path = paths.get(el);
-  if (!path) paths.set(el, (path = strokeToPath(el)));
-  return path;
-}
-
+// Como los elementos no se modifican (se crean nuevos), vale mientras exista
+// ese mismo objeto
 const areas = new WeakMap<AreaElement, Path2D>();
 function areaPath(el: AreaElement) {
   let path = areas.get(el);
@@ -31,7 +25,7 @@ function areaPath(el: AreaElement) {
 
 function drawElement(ctx: CanvasRenderingContext2D, el: SceneElement) {
   if (el.hidden) return;
-  if ("rotation" in el && el.rotation) {
+  if (isRotated(el) && el.rotation) {
     const { x, y } = centerOf(el);
     ctx.save();
     ctx.translate(x, y);
@@ -48,15 +42,22 @@ function drawStraight(ctx: CanvasRenderingContext2D, el: SceneElement) {
   if (el.type === "stroke") {
     ctx.save();
     if (el.erase) ctx.globalCompositeOperation = "destination-out";
-    ctx.globalAlpha *= el.opacity ?? 1;
-    ctx.fillStyle = strokeFill(el);
-    ctx.fill(strokePath(el));
+    drawStroke(ctx, el);
     ctx.restore();
   } else if (el.type === "area") {
     ctx.save();
     ctx.globalAlpha *= el.opacity ?? 1;
     ctx.fillStyle = el.color;
     ctx.fill(areaPath(el), "evenodd"); // evenodd: los huecos quedan vacíos
+    ctx.restore();
+  } else if (el.type === "image") {
+    const image = imageOf(el.src);
+    if (!image) return; // al llegar se repinta (onImageLoad)
+    ctx.save();
+    ctx.globalAlpha *= el.opacity ?? 1;
+    ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
+    ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
+    ctx.drawImage(image, -el.width / 2, -el.height / 2, el.width, el.height);
     ctx.restore();
   } else if (el.type === "text") {
     ctx.save();

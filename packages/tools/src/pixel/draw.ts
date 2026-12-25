@@ -18,7 +18,7 @@ function gridImage(grid: PixelGrid) {
   return image;
 }
 
-export function drawPixels(ctx: CanvasRenderingContext2D, doc: PixelDoc) {
+export function drawPixels(ctx: CanvasRenderingContext2D, doc: Pick<PixelDoc, "grid" | "origin">) {
   if (doc.grid.width === 0 || doc.grid.height === 0) return; // drawImage daría error
   ctx.imageSmoothingEnabled = false;
   ctx.drawImage(gridImage(doc.grid), doc.origin.x, doc.origin.y);

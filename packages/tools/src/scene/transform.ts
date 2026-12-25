@@ -1,10 +1,10 @@
 // Escalar, girar y reordenar elementos. Todo devuelve elementos nuevos.
 import { rotatePoint, type Point } from "@dottosora/core";
-import { centerOf, type SceneDoc, type SceneElement } from "./elements";
+import { centerOf, isRotated, type RotatedElement, type SceneDoc, type SceneElement } from "./elements";
 
 /** Cambia todos los puntos de un elemento hecho de puntos (trazo, línea, pluma, relleno) */
 function mapPoints(
-  el: Exclude<SceneElement, { type: "rect" | "ellipse" | "text" }>,
+  el: Exclude<SceneElement, RotatedElement>,
   fn: (p: Point) => Point,
 ): SceneElement {
   const map = <P extends Point>(p: P): P => ({ ...p, ...fn({ x: p.x, y: p.y }) });
@@ -34,7 +34,7 @@ export function scaleElement(el: SceneElement, anchor: Point, sx: number, sy: nu
     y: anchor.y + (p.y - anchor.y) * sy,
   });
   const mean = Math.sqrt(Math.abs(sx * sy));
-  if (el.type !== "rect" && el.type !== "ellipse" && el.type !== "text") {
+  if (!isRotated(el)) {
     const scaled = mapPoints(el, map);
     // Un trazo a mano engorda con el tamaño; el borde de una forma no
     return scaled.type === "stroke" ? { ...scaled, size: scaled.size * mean } : scaled;
@@ -63,12 +63,19 @@ export function scaleElement(el: SceneElement, anchor: Point, sx: number, sy: nu
     };
   }
   const width = el.width * kx, height = el.height * ky;
-  return { ...el, x: center.x - width / 2, y: center.y - height / 2, width, height, rotation };
+  const box = { x: center.x - width / 2, y: center.y - height / 2, width, height, rotation };
+  if (el.type === "rect") return { ...el, ...box };
+  return {
+    ...el,
+    ...box,
+    flipX: sx < 0 ? !el.flipX : el.flipX,
+    flipY: sy < 0 ? !el.flipY : el.flipY,
+  };
 }
 
 /** Gira en grados, en el sentido del reloj */
 export function rotateElement(el: SceneElement, pivot: Point, degrees: number): SceneElement {
-  if (el.type !== "rect" && el.type !== "ellipse" && el.type !== "text") {
+  if (!isRotated(el)) {
     return mapPoints(el, (p) => rotatePoint(p, pivot, degrees));
   }
   const old = centerOf(el);

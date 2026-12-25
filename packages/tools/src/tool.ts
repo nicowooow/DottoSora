@@ -23,6 +23,8 @@ export type TextRequest = {
   value: string;
   size: number;
   font: string;
+  bold: boolean;
+  italic: boolean;
   color: Color;
   /** null = cancelado */
   done: (text: string | null) => void;

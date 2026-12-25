@@ -20,9 +20,11 @@ const MAX_SIDE = 1024; // tope de celdas por lado, para no agotar la memoria
 
 export const cellAt = (p: Point): Cell => ({ x: Math.floor(p.x), y: Math.floor(p.y) });
 
-const toGrid = (doc: PixelDoc, c: Cell): Cell => ({ x: c.x - doc.origin.x, y: c.y - doc.origin.y });
+type Placed = Pick<PixelDoc, "grid" | "origin">;
 
-export function getCell(doc: PixelDoc, c: Cell): Color | null {
+const toGrid = (doc: Placed, c: Cell): Cell => ({ x: c.x - doc.origin.x, y: c.y - doc.origin.y });
+
+export function getCell(doc: Placed, c: Cell): Color | null {
   const g = toGrid(doc, c);
   return getPixel(doc.grid, g.x, g.y);
 }
@@ -57,33 +59,52 @@ export function paintCells(doc: PixelDoc, cells: Cell[], color: Color | null): P
   return grid === base.grid ? doc : { ...base, grid };
 }
 
+/** Pinta celdas de varios colores, con una sola copia: una foto tiene miles */
+export function paintPixels(doc: PixelDoc, cells: (Cell & { color: Color })[]): PixelDoc {
+  if (cells.length === 0) return doc;
+  const base = doc.infinite ? growToFit(doc, cells) : doc;
+  const { width, height } = base.grid;
+  const pixels = base.grid.pixels.slice();
+  for (const c of cells) {
+    const { x, y } = toGrid(base, c);
+    if (x >= 0 && y >= 0 && x < width && y < height) pixels[y * width + x] = c.color;
+  }
+  return { ...base, grid: { ...base.grid, pixels } };
+}
+
 /**
  * Bote de pintura. En infinito, una zona abierta cambia el fondo.
  * contiguous = false: todas las celdas del mismo color, aunque no se toquen.
+ * only: cuáles de esas celdas se pintan (trama).
  */
 export function fillFrom(
   doc: PixelDoc,
   cell: Cell,
   color: Color,
   contiguous: boolean,
+  only: (cells: Cell[]) => Cell[] = (cells) => cells,
 ): PixelDoc {
   const start = toGrid(doc, cell);
   const target = getCell(doc, cell);
   // Lo vacío siempre va por zonas: "todo lo vacío" taparía el dibujo entero
   if (!contiguous && target !== null) {
-    const pixels = doc.grid.pixels.map((c) => (c === target ? color : c));
-    return target === color ? doc : { ...doc, grid: { ...doc.grid, pixels } };
+    const { width } = doc.grid;
+    const same = doc.grid.pixels.flatMap((c, i) =>
+      c === target ? [{ x: (i % width) + doc.origin.x, y: Math.floor(i / width) + doc.origin.y }] : [],
+    );
+    return paintCells(doc, only(same), color);
   }
   const { cells, touchesEdge } = floodCells(doc.grid, start.x, start.y);
   if (doc.infinite && touchesEdge && target === null) {
     return doc.background === color ? doc : { ...doc, background: color };
   }
-  const grid = setPixels(doc.grid, cells, color);
-  return grid === doc.grid ? doc : { ...doc, grid };
+  // En celdas del dibujo: la trama encaja con la del lápiz
+  const inDoc = cells.map((c) => ({ x: c.x + doc.origin.x, y: c.y + doc.origin.y }));
+  return paintCells(doc, only(inDoc), color);
 }
 
 /** Zona ocupada, en celdas (null = vacío) */
-export function pixelBounds(doc: PixelDoc): Rect | null {
+export function pixelBounds(doc: Placed): Rect | null {
   const { width, height, pixels } = doc.grid;
   let x0 = width, y0 = height, x1 = -1, y1 = -1;
   pixels.forEach((color, i) => {

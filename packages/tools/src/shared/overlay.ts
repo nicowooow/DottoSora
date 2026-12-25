@@ -19,6 +19,24 @@ export function drawMarquee(ctx: CanvasRenderingContext2D, scale: number, r: Rec
   dashed(ctx, scale, () => ctx.rect(r.x, r.y, r.width, r.height));
 }
 
+/** Línea de lado a lado: algo está alineado ahí */
+export function drawGuide(ctx: CanvasRenderingContext2D, scale: number, axis: "x" | "y", at: number) {
+  const far = 1e5;
+  ctx.save();
+  ctx.strokeStyle = "#ffb547";
+  ctx.lineWidth = 1 / scale;
+  ctx.beginPath();
+  if (axis === "x") {
+    ctx.moveTo(at, -far);
+    ctx.lineTo(at, far);
+  } else {
+    ctx.moveTo(-far, at);
+    ctx.lineTo(far, at);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
 export function drawLasso(ctx: CanvasRenderingContext2D, scale: number, points: Point[]) {
   dashed(ctx, scale, () => {
     points.forEach((p) => ctx.lineTo(p.x, p.y));
@@ -39,11 +57,16 @@ export function drawRotateHandle(ctx: CanvasRenderingContext2D, scale: number, p
   ctx.restore();
 }
 
-/** Cuadradito de un nodo o tirador */
-export function drawHandle(ctx: CanvasRenderingContext2D, scale: number, p: Point) {
+/** Cuadradito de un nodo o tirador. active = el elegido, relleno */
+export function drawHandle(
+  ctx: CanvasRenderingContext2D,
+  scale: number,
+  p: Point,
+  active = false,
+) {
   const side = 8 / scale;
   ctx.save();
-  ctx.fillStyle = "#050b1a";
+  ctx.fillStyle = active ? COLOR : "#050b1a";
   ctx.strokeStyle = COLOR;
   ctx.lineWidth = 1.5 / scale;
   ctx.fillRect(p.x - side / 2, p.y - side / 2, side, side);

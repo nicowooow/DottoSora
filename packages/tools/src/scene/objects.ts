@@ -1,11 +1,13 @@
 // Lo que el panel de Seleccionar puede ver y hacer con los elementos elegidos.
 import { unionRects, type Rect, type Size } from "@dottosora/core";
+import type { Clip } from "../clip";
 import type { DocEditor } from "../editor";
 import type { ToolSettings } from "../settings";
 import type { ToolStyle } from "../tool";
+import { toCurve } from "./curve";
 import { styleKeys, styleOf, withStyle } from "./element-style";
 import {
-  elementBounds, newId, removeElements, translate,
+  copyElements, elementBounds, newId, removeElements, translate,
   type SceneDoc, type SceneElement,
 } from "./elements";
 import { reorder, rotateElement, scaleElement, type Order } from "./transform";
@@ -19,6 +21,12 @@ export type ObjectsState = {
   bounds: Rect | null;
   /** Alguno está bloqueado */
   locked: boolean;
+  /** Cuántas piezas se mueven por separado: un grupo cuenta como una */
+  units: number;
+  /** Hay algún grupo entre lo elegido */
+  grouped: boolean;
+  /** Alguno se puede convertir en curva */
+  convertible: boolean;
   /** Elementos ocultos en todo el dibujo */
   hidden: number;
   /** Ajustes que tienen todos los elegidos */
@@ -27,6 +35,19 @@ export type ObjectsState = {
 };
 
 export type Align = "left" | "center" | "right" | "top" | "middle" | "bottom";
+
+/** Un grupo entero, o un elemento suelto */
+function unitsOf(elements: SceneElement[]): { ids: Set<string>; bounds: Rect }[] {
+  const units = new Map<string, SceneElement[]>();
+  for (const el of elements) {
+    const key = el.group ?? el.id;
+    units.set(key, [...(units.get(key) ?? []), el]);
+  }
+  return [...units.values()].map((list) => ({
+    ids: new Set(list.map((el) => el.id)),
+    bounds: unionRects(list.map(elementBounds))!,
+  }));
+}
 
 export type Objects = ReturnType<typeof createObjects>;
 
@@ -51,6 +72,9 @@ export function createObjects(
         elements,
         bounds: unionRects(elements.map(elementBounds)),
         locked: elements.some((el) => el.locked),
+        units: unitsOf(elements).length,
+        grouped: elements.some((el) => el.group),
+        convertible: elements.some((el) => toCurve(el) !== null),
         hidden: doc.elements.filter((el) => el.hidden).length,
         keys: first
           ? styleKeys(first).filter((key) => elements.every((el) => styleKeys(el).includes(key)))
@@ -78,6 +102,25 @@ export function createObjects(
       { ...doc, elements: doc.elements.map((el) => (target(el) ? fn(el) : el)) },
       group,
     );
+  };
+
+  /** Mueve cada pieza entera; by = cuánto, según dónde está */
+  const moveUnits = (by: (bounds: Rect, index: number) => { x: number; y: number }) => {
+    const moves = new Map<string, { x: number; y: number }>();
+    unitsOf(state().elements).forEach(({ ids, bounds }, i) => {
+      for (const id of ids) moves.set(id, by(bounds, i));
+    });
+    change((el) => {
+      const move = moves.get(el.id);
+      return move ? translate(el, move.x, move.y) : el;
+    });
+  };
+
+  const add = (copies: SceneElement[]) => {
+    if (copies.length === 0) return;
+    const doc = editor.doc();
+    editor.commit({ ...doc, elements: [...doc.elements, ...copies] });
+    select(copies.map((el) => el.id));
   };
 
   const select = (ids: Iterable<string>) => {
@@ -148,33 +191,132 @@ export function createObjects(
     },
 
     /** Uno solo se alinea con la hoja; varios, entre ellos. false = no hay con qué */
-    canAlign: () => state().elements.length > 1 || sheet !== null,
+    canAlign: () => state().units > 1 || sheet !== null,
 
     align(to: Align) {
-      const { bounds, elements } = state();
-      const area = elements.length > 1 ? bounds : sheet && { x: 0, y: 0, ...sheet };
+      const { bounds, units } = state();
+      const area = units > 1 ? bounds : sheet && { x: 0, y: 0, ...sheet };
       if (!area) return;
-      change((el) => {
-        const b = elementBounds(el);
+      moveUnits((b) => {
         switch (to) {
-          case "left": return translate(el, area.x - b.x, 0);
-          case "center": return translate(el, area.x + area.width / 2 - b.x - b.width / 2, 0);
-          case "right": return translate(el, area.x + area.width - b.x - b.width, 0);
-          case "top": return translate(el, 0, area.y - b.y);
-          case "middle": return translate(el, 0, area.y + area.height / 2 - b.y - b.height / 2);
-          case "bottom": return translate(el, 0, area.y + area.height - b.y - b.height);
+          case "left": return { x: area.x - b.x, y: 0 };
+          case "center": return { x: area.x + area.width / 2 - b.x - b.width / 2, y: 0 };
+          case "right": return { x: area.x + area.width - b.x - b.width, y: 0 };
+          case "top": return { x: 0, y: area.y - b.y };
+          case "middle": return { x: 0, y: area.y + area.height / 2 - b.y - b.height / 2 };
+          case "bottom": return { x: 0, y: area.y + area.height - b.y - b.height };
         }
       });
     },
 
-    duplicate() {
+    /** Mismo hueco entre todos. Los de los extremos no se mueven */
+    distribute(axis: "x" | "y") {
+      const side = axis === "x" ? "width" : "height";
+      const all = unitsOf(state().elements).map(({ bounds }) => bounds);
+      const { bounds } = state();
+      if (!bounds || all.length < 3) return;
+      const order = [...all.keys()].sort((a, b) => all[a][axis] - all[b][axis]);
+      const gap = (bounds[side] - all.reduce((sum, b) => sum + b[side], 0)) / (all.length - 1);
+      const by: number[] = [];
+      let at = bounds[axis];
+      for (const i of order) {
+        by[i] = at - all[i][axis];
+        at += all[i][side] + gap;
+      }
+      moveUnits((_, i) => (axis === "x" ? { x: by[i], y: 0 } : { x: 0, y: by[i] }));
+    },
+
+    group() {
+      if (state().units < 2) return;
+      const group = newId();
+      change((el) => ({ ...el, group }), { locked: true });
+    },
+    ungroup() {
+      if (state().grouped) change((el) => ({ ...el, group: undefined }), { locked: true });
+    },
+
+    /** Rectángulos, elipses y líneas pasan a tener nodos */
+    convertToCurve() {
+      change((el) => toCurve(el) ?? el);
+    },
+
+    /** Todo lo que se ve y no está bloqueado */
+    selectAll() {
       const doc = editor.doc();
-      const copies = doc.elements
-        .filter((el) => selection.ids.has(el.id))
-        .map((el) => ({ ...translate(el, 16, 16), id: newId(), locked: false }));
-      if (copies.length === 0) return;
-      editor.commit({ ...doc, elements: [...doc.elements, ...copies] });
-      select(copies.map((el) => el.id));
+      select(
+        doc.elements
+          .filter((el) => !el.hidden && !el.locked && !(el.type === "stroke" && el.erase))
+          .map((el) => el.id),
+      );
+    },
+
+    copy(): Clip | null {
+      const { elements } = state();
+      return elements.length > 0 ? { kind: "scene", elements } : null;
+    },
+
+    /** Imagen de fuera, en el centro de lo que se ve. Si no cabe, se encoge */
+    addImage({ src, width, height }: { src: string } & Size) {
+      const view = editor.visible();
+      const room = sheet ?? view;
+      const fit = Math.min(1, (room.width * 0.9) / width, (room.height * 0.9) / height);
+      add([
+        {
+          id: newId(),
+          type: "image",
+          src,
+          width: width * fit,
+          height: height * fit,
+          x: view.x + (view.width - width * fit) / 2,
+          y: view.y + (view.height - height * fit) / 2,
+        },
+      ]);
+    },
+
+    /** Texto de fuera, con el aspecto de la herramienta Texto */
+    addText(text: string, style: ToolStyle) {
+      const view = editor.visible();
+      const element: SceneElement = {
+        id: newId(),
+        type: "text",
+        x: 0,
+        y: 0,
+        text,
+        size: style.fontSize,
+        font: style.font,
+        bold: style.bold,
+        italic: style.italic,
+        color: style.color,
+        opacity: style.opacity,
+      };
+      const { width, height } = elementBounds(element);
+      add([
+        translate(
+          element,
+          view.x + (view.width - width) / 2,
+          view.y + (view.height - height) / 2,
+        ),
+      ]);
+    },
+
+    paste(clip: Clip): boolean {
+      if (clip.kind !== "scene") return false;
+      const b = unionRects(clip.elements.map(elementBounds));
+      if (!b) return false;
+      const view = editor.visible();
+      const x = b.x + b.width / 2 - view.x, y = b.y + b.height / 2 - view.y;
+      const seen = x > 0 && y > 0 && x < view.width && y < view.height;
+      // Al lado del original si se ve; si no, en el centro de la pantalla
+      add(
+        seen
+          ? copyElements(clip.elements, 16, 16)
+          : copyElements(clip.elements, view.width / 2 - x, view.height / 2 - y),
+      );
+      return true;
+    },
+
+    duplicate() {
+      add(copyElements(state().elements, 16, 16));
     },
 
     remove() {

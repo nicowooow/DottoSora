@@ -1,5 +1,6 @@
 // Ajustes de las herramientas: qué se puede ajustar, qué usa cada una
 // y con qué valores empieza. Cómo se ve cada control lo decide la web.
+import type { BrushType } from "@dottosora/canvas";
 import type { Color } from "@dottosora/core";
 
 /** Letras disponibles (las mismas que carga la web en global.css) */
@@ -20,18 +21,31 @@ export type ToolSettings = {
   calligraphy: number;
   /** Textura de grafito */
   grain: number;
+  brushType: "ink" | BrushType;
   // --- formas ---
   shapeMode: "outline" | "fill" | "both";
   /** Solo con shapeMode "both"; si no, se usa el color activo */
   fillColor: Color;
+  gradient: "none" | "linear" | "radial";
+  gradientColor: Color;
+  /** En grados */
+  gradientAngle: number;
   dash: "solid" | "dashed" | "dotted";
   /** Puntas y uniones redondeadas */
   round: boolean;
   /** Radio de las esquinas del rectángulo */
   radius: number;
+  /** Línea: puntas de flecha */
+  arrow: "none" | "end" | "both";
+  /** Polígono: lados (o puntas, si es estrella) */
+  sides: number;
+  /** 0 = polígono; más = estrella con las puntas más largas */
+  starDepth: number;
   // --- texto ---
   fontSize: number;
   font: string;
+  bold: boolean;
+  italic: boolean;
   // --- relleno ---
   /** area = la zona cerrada donde se pulsa · fill = el elemento entero */
   fillTarget: "area" | "fill" | "stroke" | "background";
@@ -46,12 +60,22 @@ export type ToolSettings = {
   copy: boolean;
   /** Escalar sin deformar */
   keepRatio: boolean;
+  /** Al mover, se pega a los bordes y centros de lo demás */
+  snap: boolean;
   // --- nodos ---
   /** Mover un tirador mueve también el opuesto */
   symmetric: boolean;
+  /** Lo dibujado se repite al otro lado */
+  mirror: "none" | "x" | "y" | "both";
   // --- Pixel Art ---
   tip: "square" | "round";
-  mirror: "none" | "x" | "y" | "both";
+  /** Trama: qué celdas se pintan */
+  pattern: "solid" | "checker" | "dots" | "lines";
+  /** Lápiz de 1 celda: quita las esquinas dobles */
+  pixelPerfect: boolean;
+  shade: "light" | "dark";
+  /** 0–1 */
+  shadeAmount: number;
   // --- cuentagotas ---
   returnToPrevious: boolean;
 };
@@ -63,24 +87,38 @@ export const DEFAULTS: ToolSettings = {
   taper: 0,
   calligraphy: 0,
   grain: 0,
+  brushType: "ink",
   smoothing: 0.5,
   streamline: 0.5,
   shapeMode: "outline",
   fillColor: "#1f5c8f",
+  gradient: "none",
+  gradientColor: "#ffb547",
+  gradientAngle: 90,
   dash: "solid",
   round: false,
   radius: 0,
+  arrow: "none",
+  sides: 5,
+  starDepth: 0.5,
   fontSize: 32,
   font: TEXT_FONTS[0],
+  bold: false,
+  italic: false,
   fillTarget: "area",
   gap: 24,
   contiguous: true,
   contain: false,
   copy: false,
   keepRatio: true,
+  snap: false,
   symmetric: true,
-  tip: "square",
   mirror: "none",
+  tip: "square",
+  pattern: "solid",
+  pixelPerfect: false,
+  shade: "light",
+  shadeAmount: 0.15,
   returnToPrevious: false,
 };
 
@@ -95,8 +133,42 @@ const setup = (
   initial: Partial<ToolSettings> = {},
 ): ToolSetup => ({ keys, initial: { ...DEFAULTS, ...initial } });
 
-const FREEHAND: (keyof ToolSettings)[] = ["size", "opacity", "thinning", "taper", "smoothing", "streamline"];
-const SHAPE: (keyof ToolSettings)[] = ["shapeMode", "fillColor", "size", "opacity", "dash"];
+/**
+ * ¿Sirve de algo este ajuste con los demás como están? El panel esconde los
+ * que no: el color del degradado sin degradado, el tacto en el aerógrafo...
+ */
+export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean {
+  const filled = s.shapeMode !== "outline";
+  switch (key) {
+    case "fillColor":
+      return s.shapeMode === "both";
+    case "gradient":
+      return filled;
+    case "gradientColor":
+      return filled && s.gradient !== "none";
+    case "gradientAngle":
+      return filled && s.gradient === "linear";
+    case "gap":
+      return s.fillTarget === "area";
+    case "pixelPerfect":
+      return s.size === 1;
+    case "calligraphy":
+    case "thinning":
+    case "taper":
+    case "smoothing":
+    case "streamline":
+      return s.brushType !== "airbrush"; // siempre redondo y del mismo ancho
+    default:
+      return true;
+  }
+}
+
+const FREEHAND: (keyof ToolSettings)[] = [
+  "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline",
+];
+const SHAPE: (keyof ToolSettings)[] = [
+  "shapeMode", "fillColor", "gradient", "gradientColor", "gradientAngle", "size", "opacity", "dash",
+];
 
 /**
  * Canvas y Vectorial. Los pinceles son la misma herramienta con otro carácter:
@@ -104,8 +176,8 @@ const SHAPE: (keyof ToolSettings)[] = ["shapeMode", "fillColor", "size", "opacit
  *   pincel = caligráfico · resaltador = ancho y transparente
  */
 export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSetup> => ({
-  select: setup(["keepRatio", "contain", "copy"]),
-  lasso: setup(["keepRatio", "contain", "copy"]),
+  select: setup(["snap", "keepRatio", "contain", "copy"], { snap: eraser === "element" }),
+  lasso: setup(["snap", "keepRatio", "contain", "copy"], { snap: eraser === "element" }),
   hand: setup([]),
   pencil: setup(["grain", ...FREEHAND], {
     size: 4,
@@ -115,28 +187,29 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     taper: 0.5,
     streamline: 0.4,
   }),
-  pen: setup(["size", "opacity", "smoothing", "streamline"], {
+  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline"], {
     size: 3,
     thinning: 0,
     streamline: 0.6,
   }),
-  brush: setup(["calligraphy", ...FREEHAND], {
+  brush: setup(["brushType", "calligraphy", ...FREEHAND], {
     size: 14,
     calligraphy: 0.8,
     thinning: 0.85,
     taper: 0.6,
   }),
   highlighter: setup(FREEHAND, { size: 24, opacity: 0.35, thinning: 0 }),
-  eraser: setup(eraser === "stroke" ? ["size", "opacity", "streamline"] : ["size"], {
+  eraser: setup(eraser === "stroke" ? ["size", "opacity", "mirror", "streamline"] : ["size"], {
     size: 16,
     thinning: 0,
   }),
   fill: setup(["fillTarget", "gap"]),
   eyedropper: setup(["returnToPrevious"]),
-  line: setup(["size", "opacity", "dash", "round"]),
+  line: setup(["arrow", "size", "opacity", "dash", "round"]),
   rect: setup([...SHAPE, "radius"]),
   ellipse: setup(SHAPE),
-  text: setup(["font", "fontSize", "opacity"]),
+  polygon: setup(["sides", "starDepth", ...SHAPE, "round"]),
+  text: setup(["font", "fontSize", "bold", "italic", "opacity"]),
   bezier: setup([...SHAPE, "round"]),
   nodes: setup(["symmetric"]),
 });
@@ -145,11 +218,12 @@ export const pixelSetups = (): Record<string, ToolSetup> => ({
   select: setup(["copy"]),
   lasso: setup(["copy"]),
   hand: setup([]),
-  pencil: setup(["size", "tip", "mirror"], { size: 1 }),
-  eraser: setup(["size", "tip", "mirror"], { size: 1 }),
-  fill: setup(["contiguous"]),
+  pencil: setup(["size", "pixelPerfect", "tip", "pattern", "mirror"], { size: 1 }),
+  eraser: setup(["size", "tip", "pattern", "mirror"], { size: 1 }),
+  shade: setup(["shade", "shadeAmount", "size", "tip", "pattern", "mirror"], { size: 1 }),
+  fill: setup(["contiguous", "pattern"]),
   eyedropper: setup(["returnToPrevious"]),
   line: setup(["size", "tip", "mirror"], { size: 1 }),
-  rect: setup(["shapeMode", "size", "tip", "mirror"], { size: 1 }),
-  ellipse: setup(["shapeMode", "size", "tip", "mirror"], { size: 1 }),
+  rect: setup(["shapeMode", "pattern", "size", "tip", "mirror"], { size: 1 }),
+  ellipse: setup(["shapeMode", "pattern", "size", "tip", "mirror"], { size: 1 }),
 });

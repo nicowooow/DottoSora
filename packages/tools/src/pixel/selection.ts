@@ -1,14 +1,20 @@
 // Seleccionar y Lazo de Pixel Art: marcan celdas para moverlas o borrarlas.
-import { inPolygon, rectFromPoints, type Color, type Point } from "@dottosora/core";
+//   flechas = mover 1 celda (con Shift, 8)
+import { inPolygon, rectFromPoints, type Point } from "@dottosora/core";
 import type { Cell } from "@dottosora/pixel";
 import { drawLasso, drawMarquee } from "../shared/overlay";
-import type { Tool } from "../tool";
-import { cellAt, getCell, paintCells, type PixelDoc } from "./doc";
+import type { Tool, ToolHost } from "../tool";
+import { cellAt, paintPixels, type PixelDoc } from "./doc";
+import { keyOf, liftMarks, markCells, type Marks } from "./marks";
 
-const keyOf = (c: Cell) => `${c.x},${c.y}`;
+const ARROWS: Record<string, Cell | undefined> = {
+  ArrowLeft: { x: -1, y: 0 },
+  ArrowRight: { x: 1, y: 0 },
+  ArrowUp: { x: 0, y: -1 },
+  ArrowDown: { x: 0, y: 1 },
+};
 
-export function createPixelSelectionTool(area: "rect" | "lasso"): Tool<PixelDoc> {
-  let selected = new Map<string, Cell>();
+export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): Tool<PixelDoc> {
   let zone: Point[] | null = null;
   let moving: { from: Cell; dx: number; dy: number } | null = null;
 
@@ -22,42 +28,46 @@ export function createPixelSelectionTool(area: "rect" | "lasso"): Tool<PixelDoc>
   const cellsIn = (doc: PixelDoc, points: Point[]) => {
     const { grid, origin } = doc;
     const r = area === "rect" ? zoneRect(points) : null;
-    const cells = new Map<string, Cell>();
+    const cells: Cell[] = [];
     for (let y = origin.y; y < origin.y + grid.height; y++) {
       for (let x = origin.x; x < origin.x + grid.width; x++) {
         const inside = r
           ? x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height
           : inPolygon({ x: x + 0.5, y: y + 0.5 }, points); // centro de la celda
-        if (inside) cells.set(keyOf({ x, y }), { x, y });
+        if (inside) cells.push({ x, y });
       }
     }
     return cells;
   };
 
-  const shift = (c: Cell, dx: number, dy: number): Cell => ({ x: c.x + dx, y: c.y + dy });
+  /** El dibujo con lo marcado en otro sitio, y cómo queda levantado */
+  const shifted = (doc: PixelDoc, dx: number, dy: number, copy: boolean) => {
+    const lift = liftMarks(doc, marks);
+    const base = copy ? doc : lift.base;
+    const pixels = lift.pixels.map((p) => ({ ...p, x: p.x + dx, y: p.y + dy }));
+    return { doc: paintPixels(base, pixels), base, pixels };
+  };
 
-  const moved = (doc: PixelDoc, dx: number, dy: number, copy: boolean): PixelDoc => {
-    const byColor = new Map<Color, Cell[]>(); // se pinta por colores: una copia por color
-    for (const c of selected.values()) {
-      const color = getCell(doc, c);
-      if (!color) continue; // lo transparente no tapa lo de debajo
-      const list = byColor.get(color);
-      if (list) list.push(shift(c, dx, dy));
-      else byColor.set(color, [shift(c, dx, dy)]);
-    }
-    let next = copy ? doc : paintCells(doc, [...selected.values()], null);
-    for (const [color, cells] of byColor) next = paintCells(next, cells, color);
-    return next;
+  const moveBy = (dx: number, dy: number, copy: boolean, host: ToolHost<PixelDoc>, group?: string) => {
+    const lift = shifted(host.doc(), dx, dy, copy);
+    marks.lift = lift;
+    marks.cells = markCells([...marks.cells.values()].map((c) => ({ x: c.x + dx, y: c.y + dy })));
+    host.commit(lift.doc, group);
+  };
+
+  const clear = () => {
+    marks.cells = new Map();
+    marks.lift = null;
   };
 
   return {
     cursor: "default",
     down(e, host) {
       const cell = cellAt(e.point);
-      if (selected.has(keyOf(cell))) {
+      if (marks.cells.has(keyOf(cell))) {
         moving = { from: cell, dx: 0, dy: 0 };
       } else {
-        selected = new Map();
+        clear();
         zone = [e.point];
       }
       host.redraw();
@@ -68,7 +78,7 @@ export function createPixelSelectionTool(area: "rect" | "lasso"): Tool<PixelDoc>
         const dx = cell.x - moving.from.x, dy = cell.y - moving.from.y;
         if (dx === moving.dx && dy === moving.dy) return;
         moving = { ...moving, dx, dy };
-        host.preview(moved(host.doc(), dx, dy, host.style().copy));
+        host.preview(shifted(host.doc(), dx, dy, host.style().copy).doc);
       } else if (zone) {
         zone = area === "lasso" ? [...zone, e.point] : [zone[0], e.point];
         host.redraw();
@@ -76,34 +86,38 @@ export function createPixelSelectionTool(area: "rect" | "lasso"): Tool<PixelDoc>
     },
     up(_, host) {
       if (moving && (moving.dx !== 0 || moving.dy !== 0)) {
-        const { dx, dy } = moving;
-        host.commit(moved(host.doc(), dx, dy, host.style().copy));
-        selected = new Map(
-          [...selected.values()].map((c) => shift(c, dx, dy)).map((c) => [keyOf(c), c]),
-        );
+        moveBy(moving.dx, moving.dy, host.style().copy, host);
       }
-      if (zone && zone.length > 1) selected = cellsIn(host.doc(), zone);
+      if (zone && zone.length > 1) marks.cells = markCells(cellsIn(host.doc(), zone));
       moving = null;
       zone = null;
       host.redraw();
     },
-    key(key, host) {
-      if ((key !== "Delete" && key !== "Backspace") || selected.size === 0) return false;
-      host.commit(paintCells(host.doc(), [...selected.values()], null));
-      selected = new Map();
-      host.redraw();
+    key(key, host, shift) {
+      if (marks.cells.size === 0) return false;
+      if (key === "Delete" || key === "Backspace") {
+        const { base } = liftMarks(host.doc(), marks);
+        clear();
+        host.commit(base);
+        host.redraw();
+        return true;
+      }
+      const arrow = ARROWS[key];
+      if (!arrow) return false;
+      const step = shift ? 8 : 1;
+      moveBy(arrow.x * step, arrow.y * step, false, host, "flechas");
       return true;
     },
     cancel(host) {
-      const active = moving !== null || zone !== null || selected.size > 0;
-      if (!moving) selected = new Map(); // a medio mover: vuelve, pero sigue marcado
+      const active = moving !== null || zone !== null || marks.cells.size > 0;
+      if (!moving) clear(); // a medio mover: vuelve, pero sigue marcado
       moving = null;
       zone = null;
       host.preview(null);
       return active;
     },
     leave(host) {
-      selected = new Map();
+      clear();
       moving = null;
       zone = null;
       host.preview(null);
@@ -114,7 +128,7 @@ export function createPixelSelectionTool(area: "rect" | "lasso"): Tool<PixelDoc>
 
       const { dx, dy } = moving ?? { dx: 0, dy: 0 };
       ctx.fillStyle = "rgb(95 230 240 / 0.3)";
-      for (const c of selected.values()) ctx.fillRect(c.x + dx, c.y + dy, 1, 1);
+      for (const c of marks.cells.values()) ctx.fillRect(c.x + dx, c.y + dy, 1, 1);
     },
   };
 }

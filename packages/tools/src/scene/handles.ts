@@ -8,6 +8,8 @@ export type Handle = {
   move: (to: Point) => SceneElement;
   /** Tirador de una curva: nodo al que va unido */
   anchor?: Point;
+  /** Nodo de una curva: su posición en la lista */
+  node?: number;
 };
 
 /** symmetric: mover un tirador de la curva mueve también el opuesto */
@@ -18,7 +20,8 @@ export function handlesOf(el: SceneElement, symmetric = false): Handle[] {
         { point: el.from, move: (from) => ({ ...el, from }) },
         { point: el.to, move: (to) => ({ ...el, to }) },
       ];
-    case "rect": {
+    case "rect":
+    case "image": {
       const left = el.x, top = el.y, right = el.x + el.width, bottom = el.y + el.height;
       const center = centerOf(el), rotation = el.rotation ?? 0;
       const turn = (x: number, y: number) => rotatePoint({ x, y }, center, rotation);
@@ -81,6 +84,7 @@ export function handlesOf(el: SceneElement, symmetric = false): Handle[] {
           }
         }
         list.push({
+          node: i,
           point: node.point,
           move: (to) => {
             // Los tiradores acompañan al nodo

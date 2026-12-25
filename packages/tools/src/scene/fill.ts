@@ -9,26 +9,27 @@ import {
   insideArea, newId, paintElement, replaceElement, topElementAt,
   type AreaElement, type SceneDoc,
 } from "./elements";
-import { probeRegion } from "./region";
+import { probeRegion, type Seen } from "./region";
 
-export function createFillTool(sheet: Size | null): Tool<SceneDoc> {
+/** seen: el dibujo entero. Se rellena en la capa activa, pero cierran las líneas de todas */
+export function createFillTool(sheet: Size | null, seen: () => Seen): Tool<SceneDoc> {
   return {
     cursor: "crosshair",
     down(e, host) {
       const doc = host.doc();
       const { color, fillTarget, gap } = host.style();
 
-      if (fillTarget === "background" || doc.elements.length === 0) {
+      if (fillTarget === "background" || seen().elements.length === 0) {
         if (doc.background !== color) host.commit({ ...doc, background: color });
         return;
       }
       if (fillTarget === "area") {
-        const next = fillArea(doc, e.point, color, gap, sheet);
+        const next = fillArea(doc, seen(), e.point, color, gap, sheet);
         if (next) host.commit(next);
         return;
       }
       const hit = topElementAt(doc, e.point, 4 / e.scale);
-      if (hit) host.commit(replaceElement(doc, paintElement(hit, color, fillTarget)));
+      if (hit && hit.type !== "image") host.commit(replaceElement(doc, paintElement(hit, color, fillTarget)));
     },
   };
 }
@@ -36,17 +37,18 @@ export function createFillTool(sheet: Size | null): Tool<SceneDoc> {
 /** null = la zona está abierta: no se pinta nada, mejor que pintarlo todo */
 function fillArea(
   doc: SceneDoc,
+  seen: Seen,
   point: Point,
   color: string,
   gap: number,
   sheet: Size | null,
 ): SceneDoc | null {
-  const probe = probeRegion(doc, point, gap, sheet);
+  const probe = probeRegion(seen, point, gap, sheet);
   if (!probe) return null;
 
   // Pulsar encima de una línea o un texto lo cambia de color
   const top = topElementAt(doc, point, 0, { inside: false, locked: true });
-  if (probe.painted && top && top.type !== "area" && !insideArea(top, point)) {
+  if (probe.painted && top && top.type !== "area" && top.type !== "image" && !insideArea(top, point)) {
     return top.locked ? null : replaceElement(doc, paintElement(top, color, "stroke"));
   }
 

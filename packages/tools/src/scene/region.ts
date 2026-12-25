@@ -2,8 +2,7 @@
 // programa de dibujo: se pinta la escena en una imagen, se inunda desde el
 // punto hasta chocar con las líneas y el contorno se vuelve a pasar a puntos.
 import { growRect, inPolygon, inRect, unionRects, type Point, type Rect, type Size } from "@dottosora/core";
-import { drawScene } from "./draw";
-import { elementBounds, type SceneDoc } from "./elements";
+import { elementBounds, type SceneElement } from "./elements";
 
 /** Lado máximo de la imagen, en px. Más alto = más preciso y más lento */
 const MAX_SIDE = 1600;
@@ -21,6 +20,12 @@ export type Region = {
   area: number;
 };
 
+/** Lo que se ve en todas las capas: también cierra el paso */
+export type Seen = {
+  elements: SceneElement[];
+  draw: (ctx: CanvasRenderingContext2D) => void;
+};
+
 /** Lo que hay bajo el punto: nada, o algo pintado */
 export type Probe = { painted: boolean; region: () => Region | null };
 
@@ -29,12 +34,12 @@ export type Probe = { painted: boolean; region: () => Region | null };
  * sheet = tamaño de la hoja (sus bordes también cierran); null = infinito.
  */
 export function probeRegion(
-  doc: SceneDoc,
+  seen: Seen,
   point: Point,
   gap: number,
   sheet: Size | null,
 ): Probe | null {
-  const visible = doc.elements.filter(
+  const visible = seen.elements.filter(
     (el) => !el.hidden && !(el.type === "stroke" && el.erase),
   );
   const drawn = unionRects(visible.map(elementBounds));
@@ -44,12 +49,12 @@ export function probeRegion(
 
   // Primero solo los alrededores, con detalle: el hueco de una letra pequeña
   // se perdería en una imagen de todo el dibujo. Si no basta, el dibujo entero
-  const close = createRaster(doc, point, around(point, MAX_SIDE / DETAIL, all), sheet);
+  const close = createRaster(seen, point, around(point, MAX_SIDE / DETAIL, all), sheet);
   let whole: Raster | null = null;
   const getWhole = () => {
     const { rect } = close;
     if (rect.width >= all.width && rect.height >= all.height) return null;
-    return (whole ??= createRaster(doc, point, all, sheet));
+    return (whole ??= createRaster(seen, point, all, sheet));
   };
 
   return {
@@ -102,7 +107,7 @@ type Raster = {
   walls: number;
 };
 
-function createRaster(doc: SceneDoc, point: Point, rect: Rect, sheet: Size | null): Raster {
+function createRaster(seen: Seen, point: Point, rect: Rect, sheet: Size | null): Raster {
   const scale = Math.min(DETAIL, MAX_SIDE / Math.max(rect.width, rect.height));
   const width = Math.max(1, Math.ceil(rect.width * scale));
   const height = Math.max(1, Math.ceil(rect.height * scale));
@@ -111,7 +116,7 @@ function createRaster(doc: SceneDoc, point: Point, rect: Rect, sheet: Size | nul
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.setTransform(scale, 0, 0, scale, -rect.x * scale, -rect.y * scale);
-  drawScene(ctx, doc.elements);
+  seen.draw(ctx);
   const { data } = ctx.getImageData(0, 0, width, height);
 
   const clampTo = (value: number, max: number) => Math.max(0, Math.min(max - 1, Math.floor(value)));

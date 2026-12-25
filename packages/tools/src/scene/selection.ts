@@ -7,15 +7,16 @@
 //   círculo de arriba = girar (Shift = de 15 en 15 grados)
 import {
   boundsOf, distance, inPolygon, inRect, rectFromPoints, rectsTouch, unionRects,
-  type Point, type Rect,
+  type Point, type Rect, type Size,
 } from "@dottosora/core";
-import { drawHandle, drawLasso, drawMarquee, drawRotateHandle } from "../shared/overlay";
+import { drawGuide, drawHandle, drawLasso, drawMarquee, drawRotateHandle } from "../shared/overlay";
 import type { Tool, ToolHost, ToolPointer } from "../tool";
 import {
-  elementBounds, newId, outline, removeElements, topElementAt, translate,
+  copyElements, elementBounds, outline, removeElements, topElementAt, translate, withGroups,
   type SceneDoc, type SceneElement,
 } from "./elements";
 import type { Selection } from "./objects";
+import { snapTargets, snapTo, type SnapGuide, type SnapTargets } from "./snap";
 import { rotateElement, scaleElement } from "./transform";
 
 /** Tirador del borde: -1 = izquierda/arriba, 0 = centro, 1 = derecha/abajo */
@@ -39,17 +40,19 @@ const rotatePointOf = (b: Rect, scale: number): Point => ({
 });
 
 type Drag =
-  | { kind: "move"; from: Point; copy: boolean }
+  | { kind: "move"; from: Point; copy: boolean; bounds: Rect; targets: SnapTargets | null }
   | { kind: "scale"; from: Point; grip: Grip; bounds: Rect }
   | { kind: "rotate"; from: Point; center: Point };
 
 export function createSelectionTool(
   area: "rect" | "lasso",
   selection: Selection,
+  sheet: Size | null,
 ): Tool<SceneDoc> {
   let drag: Drag | null = null;
   let dragged = false;
   let zone: Point[] | null = null; // lo que se va marcando
+  let guides: SnapGuide[] = []; // a qué se ha pegado lo que se mueve
 
   const chosen = (doc: SceneDoc) => doc.elements.filter((e) => selection.ids.has(e.id));
   const boundsIn = (doc: SceneDoc) => unionRects(chosen(doc).map(elementBounds));
@@ -74,11 +77,18 @@ export function createSelectionTool(
     const doc = host.doc();
     const none: SceneElement[] = [];
     if (!drag) return { doc, added: none };
-    const dx = e.point.x - drag.from.x, dy = e.point.y - drag.from.y;
+    let dx = e.point.x - drag.from.x, dy = e.point.y - drag.from.y;
 
     if (drag.kind === "move") {
+      if (drag.targets) {
+        const { bounds, targets } = drag;
+        const snap = snapTo({ ...bounds, x: bounds.x + dx, y: bounds.y + dy }, targets, 6 / e.scale);
+        dx += snap.x;
+        dy += snap.y;
+        guides = snap.guides;
+      }
       if (!drag.copy) return { doc: mapChosen(doc, (el) => translate(el, dx, dy)), added: none };
-      const added = chosen(doc).map((el) => ({ ...translate(el, dx, dy), id: newId() }));
+      const added = copyElements(chosen(doc), dx, dy);
       return { doc: { ...doc, elements: [...doc.elements, ...added] }, added };
     }
     if (drag.kind === "rotate") {
@@ -135,17 +145,28 @@ export function createSelectionTool(
       const hit = topElementAt(doc, e.point, 6 / e.scale, { locked: true });
       if (hit && e.shift) {
         const next = new Set(selection.ids);
-        if (!next.delete(hit.id)) next.add(hit.id);
+        const remove = next.has(hit.id);
+        for (const id of withGroups(doc, [hit.id])) remove ? next.delete(id) : next.add(id);
         selection.ids = next;
         host.redraw();
         return;
       }
       const bounds = boundsIn(doc);
       const onSelection = bounds !== null && !allLocked(doc) && inRect(e.point, bounds);
-      if (!onSelection && hit) selection.ids = new Set([hit.id]);
+      if (!onSelection && hit) selection.ids = withGroups(doc, [hit.id]);
 
       if (onSelection || hit) {
-        if (!allLocked(doc)) drag = { kind: "move", from: e.point, copy: host.style().copy };
+        if (!allLocked(doc)) {
+          const { copy, snap } = host.style();
+          const others = doc.elements.filter((el) => !el.hidden && !selection.ids.has(el.id));
+          drag = {
+            kind: "move",
+            from: e.point,
+            copy,
+            bounds: boundsIn(doc)!,
+            targets: snap ? snapTargets(others, sheet) : null,
+          };
+        }
       } else {
         if (!e.shift) selection.ids = new Set();
         zone = [e.point, e.point];
@@ -179,10 +200,11 @@ export function createSelectionTool(
         const points = zone;
         const { contain } = host.style();
         const found = host.doc().elements.filter((el) => inZone(el, points, contain));
-        selection.ids = new Set([...selection.ids, ...found.map((el) => el.id)]);
+        selection.ids = withGroups(host.doc(), [...selection.ids, ...found.map((el) => el.id)]);
       }
       drag = null;
       zone = null;
+      guides = [];
       host.redraw();
     },
     key(key, host, shift) {
@@ -207,6 +229,7 @@ export function createSelectionTool(
       if (!drag) selection.ids = new Set();
       drag = null;
       zone = null;
+      guides = [];
       host.preview(null);
       return active;
     },
@@ -214,6 +237,7 @@ export function createSelectionTool(
       selection.ids = new Set();
       drag = null;
       zone = null;
+      guides = [];
       tool.cursor = "default";
       host.preview(null);
     },
@@ -226,6 +250,7 @@ export function createSelectionTool(
       const bounds = boundsIn(doc);
       if (!bounds) return;
       drawMarquee(ctx, scale, bounds);
+      for (const guide of guides) drawGuide(ctx, scale, guide.axis, guide.at);
       if (allLocked(doc) || drag) return;
       for (const grip of visibleGrips(bounds, scale)) drawHandle(ctx, scale, gripPoint(bounds, grip));
       drawRotateHandle(ctx, scale, rotatePointOf(bounds, scale));

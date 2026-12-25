@@ -5,13 +5,15 @@ import {
   type Color, type Point, type Rect,
 } from "@dottosora/core";
 import type { Stroke } from "@dottosora/canvas";
-import type { BezierNode, Shape } from "@dottosora/vector";
+import { arrowSize, type BezierNode, type Shape } from "@dottosora/vector";
 
 type ElementBase = {
   id: string;
   /** Se ve, pero no se mueve ni se edita */
   locked?: boolean;
   hidden?: boolean;
+  /** Los del mismo grupo se eligen y se mueven juntos */
+  group?: string;
 };
 
 /** Giro en grados alrededor de su centro. Lo demás se gira moviendo sus puntos */
@@ -31,6 +33,21 @@ export type TextElement = ElementBase & Rotated & {
   color: Color;
   /** Sin valor = VictorMono */
   font?: string;
+  bold?: boolean;
+  italic?: boolean;
+  opacity?: number;
+};
+/** Foto o imagen pegada */
+export type ImageElement = ElementBase & Rotated & {
+  type: "image";
+  /** data:image/... */
+  src: string;
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+  flipX?: boolean;
+  flipY?: boolean;
   opacity?: number;
 };
 /** Zona rellenada con el bote. rings = contorno y huecos */
@@ -46,7 +63,14 @@ export type ShapeElement = ElementBase &
     | Extract<Shape, { type: "line" | "bezier" }>
     | (Extract<Shape, { type: "rect" | "ellipse" }> & Rotated)
   );
-export type SceneElement = StrokeElement | TextElement | AreaElement | ShapeElement;
+export type SceneElement = StrokeElement | TextElement | ImageElement | AreaElement | ShapeElement;
+/** Los que se giran con un ángulo, sin mover sus puntos */
+export type RotatedElement = Extract<
+  SceneElement,
+  { type: "rect" | "ellipse" | "text" | "image" }
+>;
+export const isRotated = (el: SceneElement): el is RotatedElement =>
+  el.type === "rect" || el.type === "ellipse" || el.type === "text" || el.type === "image";
 
 export type SceneDoc = { elements: SceneElement[]; background: Color };
 
@@ -67,10 +91,34 @@ export const removeElements = (doc: SceneDoc, ids: Set<string>): SceneDoc =>
     ? { ...doc, elements: doc.elements.filter((e) => !ids.has(e.id)) }
     : doc;
 
+// ---------- Grupos ----------
+/** Los ids y todos los que estén en su mismo grupo */
+export function withGroups(doc: SceneDoc, ids: Iterable<string>): Set<string> {
+  const out = new Set(ids);
+  const groups = new Set(doc.elements.filter((el) => el.group && out.has(el.id)).map((el) => el.group));
+  for (const el of doc.elements) if (el.group && groups.has(el.group)) out.add(el.id);
+  return out;
+}
+
+/** Copias desplazadas. Los grupos copiados son grupos nuevos, no el original */
+export function copyElements(elements: SceneElement[], dx: number, dy: number): SceneElement[] {
+  const groups = new Map<string, string>();
+  const groupOf = (old: string) => {
+    if (!groups.has(old)) groups.set(old, newId());
+    return groups.get(old);
+  };
+  return elements.map((el) => ({
+    ...translate(el, dx, dy),
+    id: newId(),
+    locked: false,
+    ...(el.group && { group: groupOf(el.group) }),
+  }));
+}
+
 // ---------- Texto ----------
 export const TEXT_LINE_HEIGHT = 1.2;
-export const textFont = (el: Pick<TextElement, "size" | "font">) =>
-  `${el.size}px ${el.font ?? "VictorMono"}, monospace`;
+export const textFont = (el: Pick<TextElement, "size" | "font" | "bold" | "italic">) =>
+  `${el.italic ? "italic " : ""}${el.bold ? "bold " : ""}${el.size}px ${el.font ?? "VictorMono"}, monospace`;
 
 let measurer: CanvasRenderingContext2D | null = null;
 function textSize(el: TextElement) {
@@ -111,8 +159,8 @@ const corners = (r: Rect): Point[] => [
   { x: r.x, y: r.y },
 ];
 
-/** Centro sobre el que giran rectángulos, elipses y textos */
-export function centerOf(el: Extract<SceneElement, Rotated & { type: "rect" | "ellipse" | "text" }>): Point {
+/** Centro sobre el que giran */
+export function centerOf(el: RotatedElement): Point {
   if (el.type === "ellipse") return { x: el.cx, y: el.cy };
   const { width, height } = el.type === "text" ? textSize(el) : el;
   return { x: el.x + width / 2, y: el.y + height / 2 };
@@ -121,7 +169,7 @@ export function centerOf(el: Extract<SceneElement, Rotated & { type: "rect" | "e
 /** Puntos que recorren el elemento */
 export function outline(el: SceneElement): Point[] {
   const points = straightOutline(el);
-  if (!("rotation" in el) || !el.rotation) return points;
+  if (!isRotated(el) || !el.rotation) return points;
   const { rotation } = el;
   const center = centerOf(el);
   return points.map((p) => rotatePoint(p, center, rotation));
@@ -136,6 +184,7 @@ function straightOutline(el: SceneElement): Point[] {
     case "line":
       return [el.from, el.to];
     case "rect":
+    case "image":
       return corners(el);
     case "text":
       return corners({ x: el.x, y: el.y, ...textSize(el) });
@@ -150,11 +199,12 @@ function straightOutline(el: SceneElement): Point[] {
 }
 
 const thickness = (el: SceneElement) =>
-  el.type === "text" || el.type === "area" ? 0 : el.type === "stroke" ? el.size : el.stroke ? el.strokeWidth : 0;
+  el.type === "text" || el.type === "area" || el.type === "image" ? 0 : el.type === "stroke" ? el.size : el.stroke ? el.strokeWidth : 0;
 
 export function elementBounds(el: SceneElement): Rect {
   const bounds = boundsOf(outline(el)) ?? { x: 0, y: 0, width: 0, height: 0 };
-  return growRect(bounds, thickness(el) / 2);
+  const arrow = el.type === "line" && el.arrow ? arrowSize(el.strokeWidth) / 2 : 0;
+  return growRect(bounds, Math.max(thickness(el) / 2, arrow));
 }
 
 /**
@@ -165,7 +215,7 @@ export function hits(el: SceneElement, p: Point, tolerance: number, inside: bool
   if (el.hidden || (el.type === "stroke" && el.erase)) return false; // no se ve: no se elige
   const reach = thickness(el) / 2 + tolerance;
   if (!inRect(p, growRect(elementBounds(el), tolerance))) return false; // descarte rápido
-  if (el.type === "text") return !el.rotation || inPolygon(p, outline(el));
+  if (el.type === "text" || el.type === "image") return !el.rotation || inPolygon(p, outline(el));
   if (el.type === "area") return inRings(p, el.rings);
 
   const points = outline(el);
@@ -233,6 +283,7 @@ export function translate(el: SceneElement, dx: number, dy: number): SceneElemen
     case "ellipse":
       return { ...el, cx: el.cx + dx, cy: el.cy + dy };
     case "rect":
+    case "image":
     case "text":
       return move(el);
     case "bezier":
@@ -258,14 +309,18 @@ export function paintElement(
     case "text":
     case "area":
       return { ...el, color };
+    case "image":
+      return el;
     case "line":
       return { ...el, stroke: color };
     default:
-      return { ...el, [target]: color };
+      // Un color liso sustituye al degradado
+      return target === "fill" ? { ...el, fill: color, gradient: undefined } : { ...el, stroke: color };
   }
 }
 
 export function elementColor(el: SceneElement): Color | null {
+  if (el.type === "image") return null;
   return el.type === "stroke" || el.type === "text" || el.type === "area"
     ? el.color
     : (el.fill ?? el.stroke);

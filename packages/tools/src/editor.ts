@@ -1,6 +1,6 @@
 // El editor: junta dibujo + historial + zoom + herramienta activa.
 // No sabe de React ni de qué modo es: eso se lo dan las opciones.
-import { createHistory, type Point, type Size } from "@dottosora/core";
+import { createHistory, type Point, type Rect, type Size } from "@dottosora/core";
 import type { TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
 
 /** pantalla = dibujo × scale + (x, y) */
@@ -25,6 +25,12 @@ export type EditorOptions<Doc> = {
   onChange: (doc: Doc) => void;
   onPickColor: (color: string) => void;
   onEditText: (request: TextRequest) => void;
+  /**
+   * Antes de que una herramienta empiece. Devuelve por qué no puede (capa
+   * bloqueada...), o null si puede.
+   */
+  prepare?: (toolId: string, e: ToolPointer) => string | null;
+  onBlocked?: (reason: string) => void;
   /** La herramienta pide volver a la anterior */
   onToolDone: () => void;
 };
@@ -39,6 +45,8 @@ export type Editor = {
   key: (key: string, shift: boolean) => boolean;
   /** Esc. true = había algo a medias y se canceló */
   cancel: () => boolean;
+  /** Termina lo que esté a medias y suelta lo elegido, sin cambiar de herramienta */
+  settle: () => void;
   undo: () => void;
   redo: () => void;
   /** Mueve la vista (px de pantalla) */
@@ -51,6 +59,8 @@ export type Editor = {
   paint: (ctx: CanvasRenderingContext2D) => void;
   toScreen: (p: Point) => Point;
   view: () => View;
+  /** La parte del dibujo que se ve */
+  visible: () => Rect;
   cursor: () => string;
   /** Avisa cuando hay que repintar. Devuelve cómo dejar de escuchar */
   subscribe: (listener: () => void) => () => void;
@@ -70,6 +80,7 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
   let preview: Doc | null = null;
   let style = options.style;
   let tool: Tool<Doc> | null = null;
+  let toolId: string | null = null;
   let size: Size = { width: 1, height: 1 };
   let view: View = { x: 0, y: 0, scale: 1 };
   let viewTouched = false;
@@ -143,14 +154,18 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
       pressed = false;
       tool?.leave?.(host);
       tool = next;
+      toolId = id;
       redraw();
     },
     setStyle(next) {
       style = next;
     },
     down(e) {
+      const pointer = toTool(e);
+      const reason = toolId && options.prepare?.(toolId, pointer);
+      if (reason) return options.onBlocked?.(reason);
       pressed = true;
-      tool?.down?.(toTool(e), host);
+      tool?.down?.(pointer, host);
     },
     move(e) {
       tool?.move?.(toTool(e), host, pressed);
@@ -162,6 +177,10 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
     },
     key: (key, shift) => tool?.key?.(key, host, shift) ?? false,
     cancel,
+    settle() {
+      pressed = false;
+      tool?.leave?.(host);
+    },
     doc: host.doc,
     shown: host.shown,
     commit: host.commit,
@@ -202,6 +221,12 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
     },
     toScreen: (p) => ({ x: p.x * view.scale + view.x, y: p.y * view.scale + view.y }),
     view: () => view,
+    visible: () => ({
+      x: -view.x / view.scale,
+      y: -view.y / view.scale,
+      width: size.width / view.scale,
+      height: size.height / view.scale,
+    }),
     cursor: () => tool?.cursor ?? "default",
     subscribe(listener) {
       listeners.add(listener);

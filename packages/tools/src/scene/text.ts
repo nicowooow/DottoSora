@@ -22,6 +22,8 @@ export function createTextTool(): Tool<SceneDoc> {
         text: "",
         size: style.fontSize,
         font: style.font,
+        bold: style.bold,
+        italic: style.italic,
         color: style.color,
         opacity: style.opacity,
       };
@@ -33,6 +35,8 @@ export function createTextTool(): Tool<SceneDoc> {
         value: base.text,
         size: base.size,
         font: base.font ?? "VictorMono",
+        bold: base.bold ?? false,
+        italic: base.italic ?? false,
         color: base.color,
         done(text) {
           const now = host.doc();

@@ -1,22 +1,33 @@
 // @dottosora/tools — herramientas de dibujo y el editor que las ejecuta.
 export type { TextRequest, Tool, ToolHost, ToolPointer, ToolStyle } from "./tool";
 export {
+  isSettingUsed,
   pixelSetups,
   sceneSetups,
   TEXT_FONTS,
   type ToolSettings,
   type ToolSetup,
 } from "./settings";
-export { createObjects, type Align, type Objects, type ObjectsState, type Selection } from "./scene/objects";
+export type { Clip, Clipboard } from "./clip";
+export type { Align, Objects, ObjectsState } from "./scene/objects";
 export type { Order } from "./scene/transform";
-export { createEditor, type Editor, type EditorOptions, type View } from "./editor";
+export type { Editor, EditorOptions, View } from "./editor";
 
 // Canvas y Vectorial
-export { createSceneTools } from "./scene/index";
 export { drawScene } from "./scene/draw";
+export { loadImage, onImageLoad } from "./scene/images";
+export { visibleBounds, type SceneLayer, type SceneLayers } from "./scene/layer-actions";
+export { toHex, type PixelContent, type PixelLayer, type PixelLayers } from "./pixel/layer-actions";
+export {
+  drawLayers, newLayer,
+  type BlendMode, type Layer, type LayerInfo, type Layers,
+} from "./layers";
+export { createPixelEditor, createSceneEditor, type LayeredOptions } from "./layered-editors";
+export { strokeStyle } from "./scene/stroke-style";
+export { sceneToSvg } from "./scene/svg";
 export { elementBounds, type SceneDoc, type SceneElement } from "./scene/elements";
 
 // Pixel Art
-export { createPixelTools } from "./pixel/index";
+export type { PixelCell, PixelObjects } from "./pixel/marks";
 export { drawPixels } from "./pixel/draw";
 export { pixelBounds, type PixelDoc } from "./pixel/doc";

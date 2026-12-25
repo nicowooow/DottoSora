@@ -1,22 +1,29 @@
-// Herramientas de Pixel Art, por id.
-import { createEyedropperTool } from "../shared/eyedropper";
+// Herramientas de Pixel Art, por id. Trabajan sobre una capa; el cuentagotas
+// no está aquí porque mira todas (layered-editors.ts).
+import type { Color } from "@dottosora/core";
 import { createHandTool } from "../shared/hand";
 import type { Tool } from "../tool";
-import { cellAt, getCell, type PixelDoc } from "./doc";
+import type { PixelDoc } from "./doc";
 import { createPixelFillTool } from "./fill";
 import { createPixelFreehandTool } from "./freehand";
+import type { Marks } from "./marks";
 import { createPixelSelectionTool } from "./selection";
+import { createShadeTool } from "./shade";
 import { createPixelShapeTool } from "./shape";
 
-export function createPixelTools(): Record<string, Tool<PixelDoc>> {
+/** limit: el color más parecido que permite la paleta del dibujo */
+export function createPixelTools(
+  marks: Marks,
+  limit: (color: Color) => Color,
+): Record<string, Tool<PixelDoc>> {
   return {
-    select: createPixelSelectionTool("rect"),
-    lasso: createPixelSelectionTool("lasso"),
+    select: createPixelSelectionTool("rect", marks),
+    lasso: createPixelSelectionTool("lasso", marks),
     hand: createHandTool(),
     pencil: createPixelFreehandTool("pencil"),
     eraser: createPixelFreehandTool("eraser"),
+    shade: createShadeTool(limit),
     fill: createPixelFillTool(),
-    eyedropper: createEyedropperTool((doc, point) => getCell(doc, cellAt(point)) ?? doc.background),
     line: createPixelShapeTool("line"),
     rect: createPixelShapeTool("rect"),
     ellipse: createPixelShapeTool("ellipse"),

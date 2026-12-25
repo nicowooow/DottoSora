@@ -18,8 +18,10 @@ import { saveProject } from "@/storage/projects-db";
 import { readFileJSON } from "@/utils/file";
 import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
 import { navigate } from "@router/router";
+import { isDesktop } from "@utils/desktop";
 import FolderButton from "./folder-button";
 import ProjectCard, { DeletedCard, type FolderOption } from "./project-card";
+import WebImport from "./web-import";
 
 /** Qué se está viendo. id null = fuera de carpetas */
 type View = { kind: "folder"; id: string | null } | { kind: "recent" } | { kind: "trash" };
@@ -68,6 +70,8 @@ export default function ProjectGallery({
   const { folders, projects } = library;
   const [chosenView, setView] = useState<View>(ROOT);
   const [creating, setCreating] = useState(false);
+  /** Trayendo dibujos del navegador (solo en la app de escritorio) */
+  const [importing, setImporting] = useState(false);
   /** Carpeta recién creada: se abre con el nombre listo para escribir */
   const [namingId, setNamingId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort>(loadSort);
@@ -268,8 +272,8 @@ export default function ProjectGallery({
         // Sin proyecto no hay nada que mostrar detrás: no se puede cerrar
         dismissible={hasProject}
         onClose={resume}
-        // Con el aviso de "sin guardar" encima, Esc es suyo
-        onEscape={pendingLeave ? undefined : goBack}
+        // Con otro aviso encima, Esc es suyo
+        onEscape={pendingLeave || importing ? undefined : goBack}
         className="m-0 p-0 w-dvw h-dvh max-w-none max-h-none bg-bg text-fg"
       >
         {/* "open &&": cerrada no se pintan las miniaturas */}
@@ -344,6 +348,14 @@ export default function ProjectGallery({
                   active={view.kind === "trash"}
                   onOpen={() => setView({ kind: "trash" })}
                 />
+                {isDesktop && (
+                  <FolderButton
+                    row
+                    name="Traer de la web"
+                    icon="download"
+                    onOpen={() => setImporting(true)}
+                  />
+                )}
               </nav>
 
               <main className="relative flex-1 min-h-0 min-w-0">
@@ -538,6 +550,23 @@ export default function ProjectGallery({
       >
         {creating && (
           <NewProjectForm mode={mode} onBack={() => setCreating(false)} onCreate={create} />
+        )}
+      </Dialog>
+
+      <Dialog
+        open={open && importing}
+        dismissible={false} // con sus propios botones
+        onClose={() => setImporting(false)}
+        onEscape={() => setImporting(false)}
+        title="Traer los dibujos de la web"
+        className="m-auto bg-transparent text-fg backdrop:bg-abyss/70 w-[min(34rem,calc(100vw-2rem))]"
+      >
+        {importing && (
+          <WebImport
+            openId={project?.id}
+            onImported={() => void library.reload()}
+            onClose={() => setImporting(false)}
+          />
         )}
       </Dialog>
     </>

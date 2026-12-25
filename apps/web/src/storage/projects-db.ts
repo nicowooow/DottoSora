@@ -71,7 +71,7 @@ export async function saveProject(project: Project) {
 /** Cambia solo parte del guardado. Si no está guardado, no hace nada */
 export async function updateProject(
   id: string,
-  change: Partial<Pick<Project, "name" | "guides" | "folderId" | "openedAt" | "deletedAt">>,
+  change: Partial<Pick<Project, "name" | "guides" | "folderId" | "openedAt" | "deletedAt" | "webUpdatedAt">>,
 ) {
   const projects = await store(PROJECTS, "readwrite");
   const stored = (await done(projects.get(id))) as Project | undefined;
@@ -97,9 +97,10 @@ export async function deleteProjects(ids: string[]) {
 
 // ---------- Carpetas ----------
 
-export async function listFolders(mode: Mode): Promise<Folder[]> {
+/** Sin mode, las de los tres */
+export async function listFolders(mode?: Mode): Promise<Folder[]> {
   const all = (await done((await store(FOLDERS, "readonly")).getAll())) as Folder[];
-  return all.filter((f) => f.mode === mode);
+  return all.filter((f) => !mode || f.mode === mode);
 }
 
 export async function saveFolder(folder: Folder) {

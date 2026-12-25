@@ -51,6 +51,8 @@ type ProjectBase = {
   openedAt?: number;
   /** Está en la papelera desde ese momento */
   deletedAt?: number;
+  /** En la app de escritorio: su updatedAt en la web cuando se trajo por última vez */
+  webUpdatedAt?: number;
 };
 
 /** Carpeta de la galería. Cada modo tiene las suyas */

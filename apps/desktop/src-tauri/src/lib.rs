@@ -8,9 +8,19 @@
 // Aquí puedes añadir "comandos" de Rust que React puede llamar con
 // `invoke("nombre")` de @tauri-apps/api, por ejemplo para guardar archivos.
 
+mod web_bridge;
+mod web_import;
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
   tauri::Builder::default()
+    .manage(web_import::WebImport::default())
+    .invoke_handler(tauri::generate_handler![
+      web_import::web_import_start,
+      web_import::web_import_open,
+      web_import::web_import_wait,
+      web_import::web_import_cancel,
+    ])
     .setup(|app| {
       // Solo en desarrollo: activa los logs en la terminal.
       if cfg!(debug_assertions) {

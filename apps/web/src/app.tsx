@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { usePathname } from "@router/router";
+import SendToAppDialog from "@components/ux/send-to-app-dialog";
 import UnsavedDialog from "@components/ux/unsaved-dialog";
 import Home from "@pages/home/index";
 import Canvas from "@pages/canvas/index";
@@ -21,6 +22,7 @@ export default function App() {
     <>
       <Page />
       <UnsavedDialog />
+      <SendToAppDialog />
     </>
   );
 }

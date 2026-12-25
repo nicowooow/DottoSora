@@ -22,6 +22,7 @@ puntos del ratón  →  perfect-freehand  →  contorno  →  ctx.fill()
 | Archivo | Qué hace |
 |---|---|
 | `src/stroke.ts` | Todo: el tipo `Stroke` y las funciones para dibujarlo |
+| `src/center-line.ts` | Quita el temblor de la mano sin retrasar ni recortar el trazo |
 | `src/index.ts` | La "puerta": lo que se puede importar desde fuera |
 
 ## Un trazo

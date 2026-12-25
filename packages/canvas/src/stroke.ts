@@ -5,6 +5,7 @@
 // la velocidad y la presión). Aquí lo convertimos en un Path2D para pintarlo.
 import { getStroke, type StrokeOptions } from "perfect-freehand";
 import type { Color, Point } from "@dottosora/core";
+import { centerLine } from "./center-line";
 import { grainPattern } from "./grain";
 import { strokeLayers, type BrushType } from "./brushes";
 import { drawStamped, type StampBrush } from "./tips";
@@ -59,14 +60,17 @@ function taperOptions({ points, size, feel }: Stroke): StrokeOptions {
 
 /** Contorno del trazo: polígono [[x, y], ...] */
 export function strokeOutline(stroke: Stroke): number[][] {
-  return getStroke(stroke.points, {
-    ...defaultStrokeOptions,
-    ...stroke.feel,
-    ...taperOptions(stroke),
-    size: stroke.size,
-    // Con ratón, la presión sale de createSpeedPressure. Los trazos guardados
-    // antes no la tienen: siguen con la simulada y no cambian de aspecto
-    simulatePressure: stroke.points.every((p) => p.pressure === undefined),
+  const { points, size } = stroke;
+  const options = { ...defaultStrokeOptions, ...stroke.feel, ...taperOptions(stroke), size };
+  // Con ratón, la presión sale de createSpeedPressure. Los trazos guardados
+  // antes no la tienen: siguen con la simulada y no cambian de aspecto
+  if (points.every((p) => p.pressure === undefined)) {
+    return getStroke(points, { ...options, simulatePressure: true });
+  }
+  return getStroke(centerLine(points, options.streamline ?? 0, size), {
+    ...options,
+    streamline: 0, // ya suavizado, en center-line.ts
+    simulatePressure: false,
   });
 }
 

@@ -2,6 +2,9 @@
 // Hay un tipo por modo; "mode" dice cuál es (unión discriminada):
 //   if (project.mode === "pixel-art") → TypeScript ya sabe que tiene .palette
 
+import type { Cell, PixelGrid } from "@dottosora/pixel";
+import type { SceneElement } from "@dottosora/tools";
+
 export type Mode = "canvas" | "vectorial" | "pixel-art";
 
 /** infinite = sin bordes, todo es hoja · normal = hoja en el centro (tipo ibis Paint) */
@@ -43,6 +46,8 @@ export type CanvasProject = ProjectBase & {
   mode: "canvas";
   size: SheetSize;
   colorProfile: ColorProfile;
+  /** Lo dibujado. Sin valor = todavía nada */
+  content?: SceneElement[];
 };
 
 export type VectorialProject = ProjectBase & {
@@ -54,6 +59,7 @@ export type VectorialProject = ProjectBase & {
   gridSpacing: number;
   /** Escala del dibujo, ej. "1:1", "1:100" */
   scale: string;
+  content?: SceneElement[];
 };
 
 export type PixelArtProject = ProjectBase & {
@@ -67,6 +73,8 @@ export type PixelArtProject = ProjectBase & {
   tileSize: number | null;
   /** null = imagen fija */
   animation: { frames: number; fps: number } | null;
+  /** origin = celda del dibujo donde empieza la cuadrícula (lienzo infinito) */
+  content?: { grid: PixelGrid; origin: Cell };
 };
 
 export type Project = CanvasProject | VectorialProject | PixelArtProject;

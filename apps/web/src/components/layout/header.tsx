@@ -1,49 +1,59 @@
-import { Link, navigate } from "@router/router";
-import Brand from "../ui/brand";
+import type { Editor } from "@dottosora/tools";
+import { useShortcuts } from "@utils/select-shortcut";
+import { navigate } from "@router/router";
 import Menu from "../ux/menu";
 import type { ItemsMenu } from "../types/items-menu";
 import Dialog from "../ux/dialog";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import SettingsPanel from "../panels/settings-panel";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
 import { DEFAULT_SETTINGS, saveSettings } from "@/settings/user-settings";
-import BrushPanel from "../panels/brush-panel";
 
-export default function Header({ className }: { className?: string }) {
+export default function Header({
+  className,
+  editor,
+  toolTitle,
+  toolPanel,
+}: {
+  className?: string;
+  /** El dibujo abierto: deshacer, rehacer y zoom */
+  editor: Editor;
+  /** Herramienta activa, para el título de sus ajustes */
+  toolTitle: string | null;
+  /** Contenido de "Ajustes de la herramienta" */
+  toolPanel: ReactNode;
+}) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
-  const [openBrush, setOpenBrush] = useState<boolean>(false);
+  const [openTool, setOpenTool] = useState<boolean>(false);
 
   const { colorPage } = useColor();
-  const { close } = useProject();
+  const { close, leave } = useProject();
   // "guardar" del dialog: guarda las preferencias en el navegador y cierra
   const saveConfig = () => {
     saveSettings({ ...DEFAULT_SETTINGS, colorPage });
     setOpenSetting(false);
   };
-  const saveBrush = () => {
-    saveSettings({ ...DEFAULT_SETTINGS, colorPage });
-    setOpenSetting(false);
-  };
 
-  const undo = () => {};
-  const redo = () => {};
-  const zoomIn = () => {};
-  const zoomOut = () => {};
+  const undo = () => editor.undo();
+  const redo = () => editor.redo();
+  const zoomIn = () => editor.zoom(1.25);
+  const zoomOut = () => editor.zoom(1 / 1.25);
   const toggleGrid = () => {};
   const toggleRuler = () => {};
-  const openBrushPanel = () => {
-    setOpenBrush(true);
+  const openToolPanel = () => {
+    setOpenTool(true);
   };
   const openSettings = () => {
     setOpenSetting(true);
   };
   // Salir al inicio CIERRA el proyecto: al volver a dibujar sale el menú.
   // (Refrescar o el botón "atrás" del navegador no pasan por aquí: sigue abierto)
-  const goHome = () => {
-    close();
-    navigate("/");
-  };
+  const goHome = () =>
+    leave(() => {
+      close();
+      navigate("/");
+    });
 
   const topActions: ItemsMenu[] = [
     { tool: undo, icon: "undo-2", title: "Deshacer", shortcut: "Mod+Z" },
@@ -58,10 +68,10 @@ export default function Header({ className }: { className?: string }) {
     },
     { tool: toggleRuler, icon: "ruler", title: "Regla", shortcut: "Shift+R" },
     {
-      tool: openBrushPanel,
+      tool: openToolPanel,
       icon: "sliders-horizontal",
-      title: "Ajustes del pincel",
-      shortcut: "Shift+B",
+      title: "Ajustes de la herramienta",
+      shortcut: "S",
     },
     {
       tool: openSettings,
@@ -71,6 +81,8 @@ export default function Header({ className }: { className?: string }) {
     },
     { tool: goHome, icon: "house", title: "Inicio", shortcut: null },
   ];
+
+  useShortcuts(topActions);
 
   return (
     <header
@@ -86,24 +98,13 @@ export default function Header({ className }: { className?: string }) {
         <SettingsPanel onClose={() => setOpenSetting(false)} />
       </Dialog>
       <Dialog
-        open={openBrush}
-        saveAction={saveBrush}
-        onClose={() => setOpenBrush(false)}
-        title="Pincel"
+        open={openTool}
+        onClose={() => setOpenTool(false)}
+        title={toolTitle ? `Ajustes · ${toolTitle}` : "Ajustes de la herramienta"}
         className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
       >
-        <BrushPanel onClose={() => setOpenSetting(false)} />
+        {toolPanel}
       </Dialog>
-      <div className="w-auto ">
-        <Link
-          href="/"
-          aria-label="Volver al inicio"
-          onClick={close}
-          className="group flex flex-row items-center"
-        >
-          <Brand size="text-lg opacity-70" />
-        </Link>
-      </div>
       <div className="fixed top-2 right-2">
         <Menu
           items={topActions}

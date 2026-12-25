@@ -2,10 +2,9 @@
 //   Infinito → no hay hoja: el fondo CSS del canvas es el color de la hoja.
 //   Normal   → el fondo CSS es el color de Ajustes (lo de fuera) y la hoja
 //              se pinta centrada encima, escalada para que quepa en pantalla.
+import type { Rect, Size } from "@dottosora/core";
 import { toPx } from "./presets";
 import type { Project } from "./types";
-
-export type Rect = { x: number; y: number; width: number; height: number };
 
 /** Color del fondo CSS del <canvas> */
 export function canvasBackground(project: Project | null, colorPage: string) {
@@ -26,7 +25,6 @@ export function sheetSize(project: Project) {
 /**
  * Dónde va la hoja en pantalla: centrada y escalada para caber con un margen.
  * En Pixel Art la escala es entera (cada píxel = N px exactos) para que se vea nítido.
- * Este Rect te servirá luego para saber si el puntero está DENTRO de la hoja.
  */
 export function fitSheet(
   viewWidth: number,
@@ -37,10 +35,11 @@ export function fitSheet(
   const size = sheetSize(project);
   if (!size) return null;
 
-  const fit = Math.min(
+  // Mínimo positivo: en una ventana diminuta el margen no cabe
+  const fit = Math.max(0.01, Math.min(
     (viewWidth - margin * 2) / size.width,
     (viewHeight - margin * 2) / size.height,
-  );
+  ));
   const scale =
     project.mode === "pixel-art" && fit >= 1 ? Math.floor(fit) : fit;
 
@@ -58,17 +57,22 @@ export function fitSheet(
 export function drawSheet(
   ctx: CanvasRenderingContext2D,
   rect: Rect,
-  project: Project,
+  color: string,
+  view: Size,
 ) {
-  if (project.sheet.color !== "transparent") {
-    ctx.fillStyle = project.sheet.color;
+  if (color !== "transparent") {
+    ctx.fillStyle = color;
     ctx.fillRect(rect.x, rect.y, rect.width, rect.height);
     return;
   }
 
   const square = 8;
-  for (let y = 0; y < rect.height; y += square) {
-    for (let x = 0; x < rect.width; x += square) {
+  // Solo los cuadros que se ven: con mucho zoom la hoja es enorme
+  const first = (start: number) => Math.max(0, Math.floor(-start / square) * square);
+  const endX = Math.min(rect.width, view.width - rect.x);
+  const endY = Math.min(rect.height, view.height - rect.y);
+  for (let y = first(rect.y); y < endY; y += square) {
+    for (let x = first(rect.x); x < endX; x += square) {
       ctx.fillStyle = (x / square + y / square) % 2 === 0 ? "#3A3F47" : "#2A2E35";
       ctx.fillRect(
         rect.x + x,

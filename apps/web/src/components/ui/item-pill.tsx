@@ -1,7 +1,6 @@
 import "@styles/items-pill.css";
 import UseSvg from "@components/ui/use-svg";
 import type { ItemsMenu } from "../types/items-menu";
-import { useState } from "react";
 
 type ItemPillProps = {
   item: ItemsMenu;

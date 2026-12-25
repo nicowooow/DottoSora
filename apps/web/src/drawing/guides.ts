@@ -20,11 +20,6 @@ const MIN_LABEL_STEP = 60;
 type Draw = (ctx: CanvasRenderingContext2D, view: View, size: Size) => void;
 export type Guides = { grid: Draw; ruler: Draw };
 
-/** ¿Se eligió cuadrícula al crear el dibujo? Entonces sale ya puesta */
-export const startsWithGrid = (project: Project) =>
-  (project.mode === "vectorial" && project.grid !== "none") ||
-  (project.mode === "pixel-art" && project.tileSize !== null);
-
 /** Todo lo que necesitan se decide al crear el dibujo: basta con hacerlas una vez */
 export function createGuides(project: Project): Guides {
   const sheet = sheetSize(project);

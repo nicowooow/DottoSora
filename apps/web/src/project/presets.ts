@@ -146,7 +146,7 @@ export function createProject(mode: Mode): Project {
         mode,
         sheet: { kind: "infinite", ...SHEET_COLORS },
         size: { width: 1920, height: 1080, units: "px", dpi: 300 },
-        grid: "none",
+        grid: "lines",
         gridSpacing: 16,
         scale: "1:1",
       };

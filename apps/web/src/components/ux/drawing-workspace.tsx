@@ -16,7 +16,7 @@ import {
 } from "@/drawing/clipboard";
 import { imageToCells, readImage, textToCells } from "@/drawing/external-content";
 import { createProjectEditor } from "@/drawing/create-project-editor";
-import { RULER_SIZE, startsWithGrid } from "@/drawing/guides";
+import { RULER_SIZE } from "@/drawing/guides";
 import { loadToolSettings, saveToolSettings, toolSetups } from "@/settings/tool-settings";
 import { PIXEL_MAX_SIZE } from "@/drawing/setting-controls";
 import { TOOL_ITEMS, type ToolId } from "@/drawing/tool-items";
@@ -85,7 +85,7 @@ export default function DrawingWorkspace({
   const activeId = toolId ?? "pencil";
   const style = { ...setups[activeId]?.initial, ...settings[activeId], color };
 
-  const { grid, ruler } = project.guides ?? { grid: startsWithGrid(project), ruler: false };
+  const { grid, ruler } = project.guides ?? { grid: true, ruler: true };
   const [layersOpen, setLayersOpen] = useState(startsWithLayers);
   const layersSize = usePanelSize(LAYERS_SIZE_KEY, LAYERS_SIZE, LAYERS_LIMITS);
   const toggleLayers = () => {

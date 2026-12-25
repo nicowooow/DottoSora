@@ -168,7 +168,14 @@ export default function ProjectGallery({
 
   const create = (draft: Project) =>
     leave(() => {
-      const p = { ...draft, folderId: folder?.id ?? null };
+      const p = {
+        ...draft,
+        folderId: folder?.id ?? null,
+        // La cuadrícula sale puesta, salvo que se eligiera no tenerla
+        ...(draft.mode === "vectorial" && draft.grid === "none" && {
+          guides: { grid: false, ruler: true },
+        }),
+      };
       // Se guarda al crearlo para que salga en la galería
       void saveProject(p);
       openProject(p);

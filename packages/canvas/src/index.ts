@@ -3,9 +3,8 @@ export {
   type Stroke,
   type StrokeFeel,
   defaultStrokeOptions,
-  strokeFill,
-  strokeToPath,
   drawStroke,
   outlineToSvgPath,
 } from "./stroke";
+export { strokeLayers, type BrushType, type StrokeLayer } from "./brushes";
 export { createSpeedPressure } from "./speed-pressure";

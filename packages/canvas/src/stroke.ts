@@ -6,6 +6,7 @@
 import { getStroke, type StrokeOptions } from "perfect-freehand";
 import type { Color, Point } from "@dottosora/core";
 import { grainPattern } from "./grain";
+import { strokeLayers, type BrushType } from "./brushes";
 
 export type Stroke = {
   points: Point[];
@@ -16,6 +17,8 @@ export type Stroke = {
   opacity?: number;
   /** 0–1. Textura de lápiz; sin valor = tinta lisa */
   grain?: number;
+  /** Tipo de pincel; sin valor = tinta */
+  brush?: BrushType;
   /** Tacto de este trazo; lo que falte sale de defaultStrokeOptions */
   feel?: StrokeFeel;
 };
@@ -51,35 +54,53 @@ function taperOptions({ points, size, feel }: Stroke): StrokeOptions {
   return { start: { taper: taper * 0.6 }, end: { taper } };
 }
 
-/** Contorno del trazo → Path2D listo para ctx.fill() */
-export function strokeToPath(stroke: Stroke, options: StrokeOptions = {}): Path2D {
-  const outline = getStroke(stroke.points, {
+/** Contorno del trazo: polígono [[x, y], ...] */
+export function strokeOutline(stroke: Stroke): number[][] {
+  return getStroke(stroke.points, {
     ...defaultStrokeOptions,
     ...stroke.feel,
     ...taperOptions(stroke),
-    ...options,
     size: stroke.size,
     // Con ratón, la presión sale de createSpeedPressure. Los trazos guardados
     // antes no la tienen: siguen con la simulada y no cambian de aspecto
     simulatePressure: stroke.points.every((p) => p.pressure === undefined),
   });
-  return new Path2D(outlineToSvgPath(outline));
 }
 
 /** Con qué se rellena: color liso o con textura */
-export const strokeFill = ({ color, grain }: Stroke): string | CanvasPattern =>
-  (grain && grainPattern(color, grain)) || color;
+const strokeFill = ({ color, grain, brush }: Stroke): string | CanvasPattern =>
+  (brush === "chalk" && grainPattern(color, 1, true)) ||
+  (grain && grainPattern(color, grain)) ||
+  color;
+
+type PaintLayer = { path: Path2D; alpha: number; lineWidth?: number };
+
+// Calcular un trazo es caro. Como no se modifican (se crean nuevos), vale
+// mientras exista ese mismo objeto
+const painted = new WeakMap<Stroke, PaintLayer[]>();
+function layersOf(stroke: Stroke) {
+  let layers = painted.get(stroke);
+  if (!layers) {
+    layers = strokeLayers(stroke).map(({ d, ...rest }) => ({ ...rest, path: new Path2D(d) }));
+    painted.set(stroke, layers);
+  }
+  return layers;
+}
 
 /** Pinta un trazo en el canvas */
-export function drawStroke(
-  ctx: CanvasRenderingContext2D,
-  stroke: Stroke,
-  options?: StrokeOptions,
-): void {
+export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
   ctx.save();
-  ctx.globalAlpha *= stroke.opacity ?? 1;
-  ctx.fillStyle = strokeFill(stroke);
-  ctx.fill(strokeToPath(stroke, options));
+  const opacity = ctx.globalAlpha * (stroke.opacity ?? 1);
+  ctx.fillStyle = ctx.strokeStyle = strokeFill(stroke);
+  ctx.lineCap = ctx.lineJoin = "round";
+  for (const { path, alpha, lineWidth } of layersOf(stroke)) {
+    ctx.globalAlpha = opacity * alpha;
+    if (lineWidth === undefined) ctx.fill(path);
+    else {
+      ctx.lineWidth = lineWidth;
+      ctx.stroke(path);
+    }
+  }
   ctx.restore();
 }
 

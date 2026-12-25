@@ -16,9 +16,12 @@ function createRandom(seed: number) {
   };
 }
 
-/** amount: 0–1, cuánto se ven los huecos del papel */
-export function grainPattern(color: Color, amount: number): CanvasPattern | null {
-  const key = `${color}|${amount}`;
+/**
+ * amount: 0–1, cuánto se ven los huecos del papel.
+ * coarse = tiza: huecos más grandes y marcados.
+ */
+export function grainPattern(color: Color, amount: number, coarse = false): CanvasPattern | null {
+  const key = `${color}|${amount}|${coarse}`;
   const cached = patterns.get(key);
   if (cached !== undefined) return cached;
 
@@ -30,9 +33,16 @@ export function grainPattern(color: Color, amount: number): CanvasPattern | null
 
   const image = ctx.getImageData(0, 0, SIDE, SIDE);
   const random = createRandom(7);
-  for (let i = 3; i < image.data.length; i += 4) {
-    // Al cuadrado: muchos puntos casi llenos y pocos huecos marcados
-    image.data[i] *= 1 - amount * random() ** 2;
+  // La tiza deja huecos de 2 × 2: se tira un número por cada bloque
+  const block = coarse ? 2 : 1;
+  const values = Array.from({ length: (SIDE / block) ** 2 }, random);
+  for (let y = 0; y < SIDE; y++) {
+    for (let x = 0; x < SIDE; x++) {
+      const value = values[Math.floor(y / block) * (SIDE / block) + Math.floor(x / block)];
+      // Al cuadrado: muchos puntos casi llenos y pocos huecos marcados
+      const gap = coarse ? (value > 0.62 ? 0.9 : value * 0.4) : value ** 2;
+      image.data[(y * SIDE + x) * 4 + 3] *= 1 - amount * gap;
+    }
   }
   ctx.putImageData(image, 0, 0);
 

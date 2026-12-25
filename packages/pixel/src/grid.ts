@@ -42,6 +42,21 @@ export function setPixel(
   return { ...grid, pixels };
 }
 
+/** Pinta muchas celdas de una vez (una sola copia). Las de fuera se ignoran */
+export function setPixels(
+  grid: PixelGrid,
+  cells: { x: number; y: number }[],
+  color: Color | null,
+): PixelGrid {
+  const changed = cells.filter(
+    (c) => inside(grid, c.x, c.y) && getPixel(grid, c.x, c.y) !== color,
+  );
+  if (changed.length === 0) return grid;
+  const pixels = grid.pixels.slice();
+  for (const c of changed) pixels[c.y * grid.width + c.x] = color;
+  return { ...grid, pixels };
+}
+
 /**
  * Posición del ratón en el <canvas> (px) → celda de la cuadrícula.
  * `cellSize` = cuántos px de pantalla mide cada píxel del dibujo (el zoom).

@@ -11,19 +11,30 @@ export type Stroke = {
   color: Color;
   /** Grosor base del trazo en px */
   size: number;
+  /** 0–1. Sin valor = opaco (el resaltador usa menos) */
+  opacity?: number;
+  /** Tacto de este trazo; lo que falte sale de defaultStrokeOptions */
+  feel?: StrokeFeel;
 };
+
+/** Solo números: así el trazo se puede guardar en JSON */
+export type StrokeFeel = Partial<
+  Record<"thinning" | "smoothing" | "streamline", number>
+>;
 
 /** Ajustes por defecto del "pincel". Cambia estos valores para otro tacto. */
 export const defaultStrokeOptions: StrokeOptions = {
   thinning: 0.5, // cuánto adelgaza con la velocidad (0 = grosor fijo)
   smoothing: 0.5, // suavizado del contorno
   streamline: 0.5, // suavizado de la línea (quita el temblor de la mano)
+  last: true, // llega hasta el último punto (si no, el trazo se queda corto)
 };
 
 /** Contorno del trazo → Path2D listo para ctx.fill() */
 export function strokeToPath(stroke: Stroke, options: StrokeOptions = {}): Path2D {
   const outline = getStroke(stroke.points, {
     ...defaultStrokeOptions,
+    ...stroke.feel,
     ...options,
     size: stroke.size,
     // Si los puntos no traen presión (ratón), la simula según la velocidad
@@ -38,8 +49,11 @@ export function drawStroke(
   stroke: Stroke,
   options?: StrokeOptions,
 ): void {
+  ctx.save();
+  ctx.globalAlpha *= stroke.opacity ?? 1;
   ctx.fillStyle = stroke.color;
   ctx.fill(strokeToPath(stroke, options));
+  ctx.restore();
 }
 
 /**

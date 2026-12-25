@@ -1,2 +1,2 @@
 // @dottosora/vector — motor de dibujo vectorial.
-export { type Shape, shapeToSvgPath, drawShape } from "./shapes";
+export { type Shape, type BezierNode, shapeToSvgPath, drawShape } from "./shapes";

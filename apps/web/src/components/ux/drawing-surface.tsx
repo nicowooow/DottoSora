@@ -1,5 +1,6 @@
 // El <canvas>: pasa el puntero y la rueda al editor y repinta cuando cambia.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { onTipsChange } from "@dottosora/canvas";
 import { onImageLoad, type Editor, type TextRequest } from "@dottosora/tools";
 import { createGuides } from "@/drawing/guides";
 import { canvasBackground } from "@/project/sheet";
@@ -65,6 +66,7 @@ export default function DrawingSurface({
 
     const unsubscribe = editor.subscribe(schedule);
     const stopImages = onImageLoad(schedule);
+    const stopTips = onTipsChange(schedule);
     // Una letra que aún no estaba cargada se pinta con otra: se repinta al llegar
     document.fonts.addEventListener("loadingdone", schedule);
     resize();
@@ -73,6 +75,7 @@ export default function DrawingSurface({
     return () => {
       unsubscribe();
       stopImages();
+      stopTips();
       document.fonts.removeEventListener("loadingdone", schedule);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
@@ -169,7 +172,7 @@ export default function DrawingSurface({
             left: textAt.x,
             top: textAt.y,
             color: textRequest.color,
-            fontFamily: `${textRequest.font}, monospace`,
+            fontFamily: `"${textRequest.font}", monospace`,
             fontWeight: textRequest.bold ? "bold" : "normal",
             fontStyle: textRequest.italic ? "italic" : "normal",
             fontSize: textRequest.size * editor.view().scale,

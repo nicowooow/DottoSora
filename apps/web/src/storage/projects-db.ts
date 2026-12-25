@@ -2,12 +2,14 @@
 // ¿Por qué no localStorage? Solo admite ~5 MB y texto; los dibujos
 // (trazos, píxeles, imágenes) pueden pesar mucho más. IndexedDB guarda
 // objetos tal cual y aguanta cientos de MB.
+import type { Material } from "@/materials/types";
 import type { Folder, Mode, Project } from "@/project/types";
 
 const DB_NAME = "dottosora";
-const DB_VERSION = 2; // 2: carpetas
+const DB_VERSION = 3; // 2: carpetas · 3: materiales
 const PROJECTS = "projects";
 const FOLDERS = "folders";
+const MATERIALS = "materials";
 
 let connection: Promise<IDBDatabase> | null = null;
 
@@ -17,7 +19,7 @@ function openDb(): Promise<IDBDatabase> {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
     // Solo se ejecuta al crearla o al subir DB_VERSION
     request.onupgradeneeded = () => {
-      for (const name of [PROJECTS, FOLDERS]) {
+      for (const name of [PROJECTS, FOLDERS, MATERIALS]) {
         if (!request.result.objectStoreNames.contains(name)) {
           request.result.createObjectStore(name, { keyPath: "id" });
         }
@@ -110,4 +112,20 @@ export async function saveFolder(folder: Folder) {
 export async function deleteFolders(ids: string[]) {
   const folders = await store(FOLDERS, "readwrite");
   await Promise.all(ids.map((id) => done(folders.delete(id))));
+}
+
+// ---------- Materiales ----------
+
+/** Del más antiguo al más nuevo */
+export async function listMaterials(): Promise<Material[]> {
+  const all = (await done((await store(MATERIALS, "readonly")).getAll())) as Material[];
+  return all.sort((a, b) => a.createdAt - b.createdAt);
+}
+
+export async function saveMaterial(material: Material) {
+  await done((await store(MATERIALS, "readwrite")).put(material));
+}
+
+export async function deleteMaterial(id: string) {
+  await done((await store(MATERIALS, "readwrite")).delete(id));
 }

@@ -3,6 +3,8 @@
 import { useState } from "react";
 import type { Layers } from "@dottosora/tools";
 import { toPixelDoc, toSceneDoc } from "@/drawing/project-doc";
+import { materialUrl, useMaterials } from "@/materials/library";
+import type { ImageMaterial } from "@/materials/types";
 import { isProject, MODE_LABELS } from "@/project/presets";
 import type { Project } from "@/project/types";
 import { saveProject } from "@/storage/projects-db";
@@ -33,6 +35,7 @@ export default function ImportPanel({
   onDone: (message: string) => void;
 }) {
   const pixelArt = project.mode === "pixel-art";
+  const mine = useMaterials("image", project.mode);
   const [images, setImages] = useState<File[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [where, setWhere] = useState<"new" | "current">("new");
@@ -49,6 +52,13 @@ export default function ImportPanel({
     setProjects(valid);
     setImages(files.filter((f) => !isJson(f)));
     if (valid.length < found.length) setError("Algún .json no es un dibujo de DottoSora: no se importará.");
+  };
+
+  /** Una de Extras → Materiales */
+  const chooseMine = ({ image, name }: ImageMaterial) => {
+    setError(null);
+    setProjects([]);
+    setImages([new File([image], name, { type: image.type })]);
   };
 
   // Las capas solo se pueden juntar entre dibujos del mismo tipo de contenido
@@ -97,6 +107,25 @@ export default function ImportPanel({
         icon="image-plus"
         onFiles={(files) => void choose(files)}
       />
+      {mine.length > 0 && (
+        <Field label="O una de tus imágenes" group>
+          <div className="flex flex-wrap gap-2 max-h-40 overflow-y-auto">
+            {mine.map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                title={m.name}
+                aria-label={m.name}
+                aria-pressed={images[0]?.name === m.name}
+                onClick={() => chooseMine(m)}
+                className="size-16 p-1 bg-night border-2 border-deep hover:border-ocean aria-pressed:border-ice cursor-pointer outline-none focus-visible:border-glow"
+              >
+                <img src={materialUrl(m)} alt="" loading="lazy" className="size-full object-contain" />
+              </button>
+            ))}
+          </div>
+        </Field>
+      )}
       {count === 0 && (
         <p className="text-xs text-muted">
           Imágenes (PNG, JPG, WebP, GIF, SVG) y dibujos de DottoSora (.json).

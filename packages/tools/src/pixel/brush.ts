@@ -1,4 +1,5 @@
 // La "punta" de Pixel Art: grosor, forma, simetría y trama. La comparten lápiz, goma y formas.
+import { tipCells } from "@dottosora/canvas";
 import { stampCells, type Cell } from "@dottosora/pixel";
 import type { ToolStyle } from "../tool";
 import type { PixelDoc } from "./doc";
@@ -18,8 +19,22 @@ export function patternCells(cells: Cell[], pattern: ToolStyle["pattern"]): Cell
   }
 }
 
+/** La punta propia si se eligió una y está cargada; si no, la cuadrada o redonda */
+function stamp(cells: Cell[], { size, tip, customTip }: ToolStyle): Cell[] {
+  const mask = customTip && size > 1 && tipCells(customTip, size);
+  if (!mask) return stampCells(cells, size, tip === "round");
+  const out = new Map<string, Cell>();
+  for (const c of cells) {
+    for (const m of mask) {
+      const cell = { x: c.x + m.x, y: c.y + m.y };
+      out.set(`${cell.x},${cell.y}`, cell);
+    }
+  }
+  return [...out.values()];
+}
+
 export function brushCells(cells: Cell[], style: ToolStyle, doc: PixelDoc): Cell[] {
-  const stamped = stampCells(cells, style.size, style.tip === "round");
+  const stamped = stamp(cells, style);
   if (style.mirror === "none") return patternCells(stamped, style.pattern);
 
   // El eje es el centro de la hoja; en infinito, el origen del dibujo

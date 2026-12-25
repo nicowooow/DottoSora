@@ -15,7 +15,7 @@ const FILL: Key[] = ["shapeMode", "fillColor", "gradient", "gradientColor", "gra
 export function styleKeys(el: SceneElement): Key[] {
   switch (el.type) {
     case "stroke":
-      return ["brushType", "size", "grain", "thinning", "taper", "smoothing", "streamline"];
+      return ["brushType", "stamp", "spacing", "follow", "size", "grain", "thinning", "taper", "smoothing", "streamline"];
     case "rect":
       return [...FILL, "size", "dash", "radius"];
     case "ellipse":
@@ -43,6 +43,7 @@ export function styleOf(el: SceneElement): ToolStyle {
         size: el.size,
         grain: el.grain ?? 0,
         brushType: el.brush ?? "ink",
+        ...(el.stamp && { stamp: el.stamp.id, spacing: el.stamp.spacing, follow: el.stamp.follow }),
       };
     case "text":
       return {

@@ -376,7 +376,7 @@ export default function DrawingWorkspace({
               toolId={toolId}
               setup={toolId && setups[toolId]}
               style={style}
-              pixelArt={project.mode === "pixel-art"}
+              mode={project.mode}
               onChange={(next) => toolId && changeSettings(toolId, next)}
               onFitView={() => editor.fitView()}
             />

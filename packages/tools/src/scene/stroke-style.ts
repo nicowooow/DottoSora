@@ -3,6 +3,7 @@ import type { ToolStyle } from "../tool";
 
 export function strokeStyle({
   color, size, opacity, grain, brushType, thinning, taper, smoothing, streamline,
+  stamp, spacing, follow,
 }: ToolStyle) {
   return {
     color,
@@ -10,6 +11,7 @@ export function strokeStyle({
     opacity,
     grain,
     brush: brushType === "ink" ? undefined : brushType,
+    stamp: brushType === "stamp" && stamp ? { id: stamp, spacing, follow } : undefined,
     feel: { thinning, taper, smoothing, streamline },
   };
 }

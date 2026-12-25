@@ -1,8 +1,10 @@
 // Ajustes de la herramienta activa. Se construye solo a partir de los que
 // usa cada una (setup.keys) y de cómo se muestra cada ajuste (SETTING_CONTROLS).
 import { isSettingUsed, type ToolSettings, type ToolSetup, type ToolStyle } from "@dottosora/tools";
-import { PIXEL_MAX_SIZE, SETTING_CONTROLS, type SettingControl } from "@/drawing/setting-controls";
+import { PIXEL_MAX_SIZE, SETTING_CONTROLS, settingChange, type SettingControl } from "@/drawing/setting-controls";
 import type { ToolId } from "@/drawing/tool-items";
+import { useMaterials } from "@/materials/library";
+import type { Mode } from "@/project/types";
 import StrokePreview from "../ui/stroke-preview";
 import SettingField from "./setting-field";
 
@@ -12,7 +14,7 @@ export default function ToolPanel({
   toolId,
   setup,
   style,
-  pixelArt,
+  mode,
   onChange,
   onFitView,
 }: {
@@ -20,10 +22,12 @@ export default function ToolPanel({
   setup: ToolSetup | null;
   /** Ajustes actuales + color activo */
   style: ToolStyle;
-  pixelArt: boolean;
+  mode: Mode;
   onChange: (settings: ToolSettings) => void;
   onFitView: () => void;
 }) {
+  const brushes = useMaterials("brush", mode);
+  const pixelArt = mode === "pixel-art";
   if (!toolId || !setup) {
     return <p className="text-muted">Elige una herramienta para ver sus ajustes.</p>;
   }
@@ -53,7 +57,7 @@ export default function ToolPanel({
           key={key}
           control={controlOf(key)}
           value={settings[key]}
-          onChange={(value) => onChange({ ...settings, [key]: value })}
+          onChange={(value) => onChange({ ...settings, ...settingChange(key, value, settings, brushes) })}
         />
       ))}
 

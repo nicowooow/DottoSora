@@ -1,7 +1,10 @@
-// Un ajuste (deslizador, opciones o color), según SETTING_CONTROLS.
-import type { ToolSettings } from "@dottosora/tools";
+// Un ajuste (deslizador, opciones, color, punta o letra), según SETTING_CONTROLS.
+import { TEXT_FONTS, type ToolSettings } from "@dottosora/tools";
+import { useProject } from "@/context/project-context";
 import type { SettingControl } from "@/drawing/setting-controls";
+import { useMaterials } from "@/materials/library";
 import { Field, Segmented } from "../forms/fields";
+import TipPicker from "../ui/tip-picker";
 
 export default function SettingField({
   control,
@@ -46,6 +49,18 @@ export default function SettingField({
           />
         </Field>
       );
+    case "tip":
+      return (
+        <Field label={control.label} group>
+          <TipPicker value={String(value)} none={control.none} onChange={onChange} />
+        </Field>
+      );
+    case "font":
+      return (
+        <Field label={control.label} group>
+          <FontPicker value={String(value)} onChange={onChange} />
+        </Field>
+      );
     case "color":
       return (
         <Field label={control.label}>
@@ -58,4 +73,19 @@ export default function SettingField({
         </Field>
       );
   }
+}
+
+function FontPicker({ value, onChange }: { value: string; onChange: (font: string) => void }) {
+  const { project } = useProject();
+  const mine = useMaterials("font", project?.mode);
+  return (
+    <Segmented
+      value={value}
+      options={[
+        ...TEXT_FONTS.map((f) => ({ value: f, label: f })),
+        ...mine.map((m) => ({ value: m.family, label: m.name })),
+      ]}
+      onChange={onChange}
+    />
+  );
 }

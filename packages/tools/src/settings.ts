@@ -22,6 +22,12 @@ export type ToolSettings = {
   /** Textura de grafito */
   grain: number;
   brushType: "ink" | BrushType;
+  /** Punta propia (brushType "stamp"): su id. "" = ninguna elegida */
+  stamp: string;
+  /** Distancia entre estampas, en partes del grosor */
+  spacing: number;
+  /** La punta gira hacia donde va el trazo */
+  follow: boolean;
   /** Convertir en círculo, flecha... lo que se dibuja a mano */
   forms: "off" | "ask" | "always";
   // --- formas ---
@@ -71,6 +77,8 @@ export type ToolSettings = {
   mirror: "none" | "x" | "y" | "both";
   // --- Pixel Art ---
   tip: "square" | "round";
+  /** Punta propia: su id. "" = la de tip */
+  customTip: string;
   /** Trama: qué celdas se pintan */
   pattern: "solid" | "checker" | "dots" | "lines";
   /** Lápiz de 1 celda: quita las esquinas dobles */
@@ -90,6 +98,9 @@ export const DEFAULTS: ToolSettings = {
   calligraphy: 0,
   grain: 0,
   brushType: "ink",
+  stamp: "",
+  spacing: 0.15,
+  follow: false,
   forms: "ask",
   smoothing: 0.5,
   streamline: 0.5,
@@ -118,6 +129,7 @@ export const DEFAULTS: ToolSettings = {
   symmetric: true,
   mirror: "none",
   tip: "square",
+  customTip: "",
   pattern: "solid",
   pixelPerfect: false,
   shade: "light",
@@ -157,10 +169,19 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
       return s.size === 1;
     case "calligraphy":
     case "thinning":
+      return s.brushType !== "airbrush"; // siempre redondo y del mismo ancho
     case "taper":
     case "smoothing":
     case "streamline":
-      return s.brushType !== "airbrush"; // siempre redondo y del mismo ancho
+      return s.brushType !== "airbrush" && s.brushType !== "stamp";
+    case "grain":
+      return s.brushType !== "stamp";
+    case "stamp":
+    case "spacing":
+    case "follow":
+      return s.brushType === "stamp";
+    case "tip":
+      return s.customTip === "";
     default:
       return true;
   }
@@ -195,7 +216,7 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     thinning: 0,
     streamline: 0.6,
   }),
-  brush: setup(["brushType", "calligraphy", ...FREEHAND], {
+  brush: setup(["brushType", "stamp", "spacing", "follow", "calligraphy", ...FREEHAND], {
     size: 14,
     calligraphy: 0.8,
     thinning: 0.85,
@@ -221,8 +242,8 @@ export const pixelSetups = (): Record<string, ToolSetup> => ({
   select: setup(["copy"]),
   lasso: setup(["copy"]),
   hand: setup([]),
-  pencil: setup(["size", "pixelPerfect", "tip", "pattern", "mirror"], { size: 1 }),
-  eraser: setup(["size", "tip", "pattern", "mirror"], { size: 1 }),
+  pencil: setup(["size", "pixelPerfect", "tip", "customTip", "pattern", "mirror"], { size: 1 }),
+  eraser: setup(["size", "tip", "customTip", "pattern", "mirror"], { size: 1 }),
   shade: setup(["shade", "shadeAmount", "size", "tip", "pattern", "mirror"], { size: 1 }),
   fill: setup(["contiguous", "pattern"]),
   eyedropper: setup(["returnToPrevious"]),

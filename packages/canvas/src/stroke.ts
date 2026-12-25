@@ -7,6 +7,7 @@ import { getStroke, type StrokeOptions } from "perfect-freehand";
 import type { Color, Point } from "@dottosora/core";
 import { grainPattern } from "./grain";
 import { strokeLayers, type BrushType } from "./brushes";
+import { drawStamped, type StampBrush } from "./tips";
 
 export type Stroke = {
   points: Point[];
@@ -19,6 +20,8 @@ export type Stroke = {
   grain?: number;
   /** Tipo de pincel; sin valor = tinta */
   brush?: BrushType;
+  /** Con brush "stamp": qué punta */
+  stamp?: StampBrush;
   /** Tacto de este trazo; lo que falte sale de defaultStrokeOptions */
   feel?: StrokeFeel;
 };
@@ -89,6 +92,7 @@ function layersOf(stroke: Stroke) {
 
 /** Pinta un trazo en el canvas */
 export function drawStroke(ctx: CanvasRenderingContext2D, stroke: Stroke): void {
+  if (stroke.brush === "stamp" && drawStamped(ctx, stroke)) return;
   ctx.save();
   const opacity = ctx.globalAlpha * (stroke.opacity ?? 1);
   ctx.fillStyle = ctx.strokeStyle = strokeFill(stroke);

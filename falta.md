@@ -43,7 +43,8 @@ Marca con `[x]` lo que se vaya terminando.
 - [x] Más pinceles: aerógrafo, acuarela, tiza.
 - [x] Reconocer formas dibujadas a mano, en Canvas y Vectorial (círculo, flecha, estrella...).
 - [x] Simetría al dibujar y línea recta con Shift.
-- [ ] Guardar pinceles propios.
+- [x] Pinceles propios: se suben en Extras → Materiales (.abr de Photoshop, .psd, SVG o imagen).
+- [ ] Guardar un pincel con sus ajustes.
 - [x] Atajo para cambiar el grosor sin abrir ajustes (`+` y `-`).
 
 ### Vectorial
@@ -54,6 +55,7 @@ Marca con `[x]` lo que se vaya terminando.
 
 ### Texto
 - [x] Negrita y cursiva.
+- [x] Fuentes propias: subidas o instaladas en el equipo.
 - [ ] Alineación y separación entre líneas.
 
 ### Pixel Art
@@ -70,6 +72,8 @@ Marca con `[x]` lo que se vaya terminando.
 - [x] Galería por modo: carpetas, recientes, papelera, renombrar, mover y duplicar.
 - [ ] Galería: buscar, agrupar por fecha, mover carpetas y elegir varios dibujos a la vez.
 - [ ] Historial visible, para volver a un paso concreto.
+
+- [ ] Materiales: que viajen con el dibujo al exportar el proyecto y al traerlo de la web. Hoy el trazo sale liso y el texto con otra letra.
 
 ## 5. Técnico
 

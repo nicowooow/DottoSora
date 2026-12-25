@@ -1,7 +1,9 @@
 // Lo elegido con Seleccionar o Lazo: posición, tamaño, giro, vista, orden y aspecto.
 import { useSyncExternalStore } from "react";
 import { isSettingUsed, type Align, type Editor, type Objects, type Order } from "@dottosora/tools";
-import { SETTING_CONTROLS } from "@/drawing/setting-controls";
+import { useProject } from "@/context/project-context";
+import { SETTING_CONTROLS, settingChange } from "@/drawing/setting-controls";
+import { useMaterials } from "@/materials/library";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
 import FormOptions from "../ui/form-options";
@@ -41,6 +43,8 @@ export default function ObjectPanel({
     editor.subscribe,
     objects.state,
   );
+  const { project } = useProject();
+  const brushes = useMaterials("brush", project?.mode);
 
   const showAll = hidden > 0 && (
     <Action onClick={objects.showAll}>Mostrar lo oculto ({hidden})</Action>
@@ -140,7 +144,7 @@ export default function ObjectPanel({
             key={key}
             control={SETTING_CONTROLS[key]}
             value={style[key]}
-            onChange={(value) => objects.setStyle({ [key]: value })}
+            onChange={(value) => objects.setStyle(settingChange(key, value, style, brushes))}
           />
         ))}
 

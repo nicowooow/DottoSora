@@ -118,7 +118,7 @@ export function copyElements(elements: SceneElement[], dx: number, dy: number): 
 // ---------- Texto ----------
 export const TEXT_LINE_HEIGHT = 1.2;
 export const textFont = (el: Pick<TextElement, "size" | "font" | "bold" | "italic">) =>
-  `${el.italic ? "italic " : ""}${el.bold ? "bold " : ""}${el.size}px ${el.font ?? "VictorMono"}, monospace`;
+  `${el.italic ? "italic " : ""}${el.bold ? "bold " : ""}${el.size}px "${el.font ?? "VictorMono"}", monospace`;
 
 let measurer: CanvasRenderingContext2D | null = null;
 function textSize(el: TextElement) {

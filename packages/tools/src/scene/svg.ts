@@ -1,6 +1,6 @@
 // La escena como archivo .svg. Todo sale como formas, no como píxeles.
 // La textura del lápiz y de la tiza no existe en SVG: salen lisos.
-import { strokeLayers } from "@dottosora/canvas";
+import { stampedImage, strokeLayers } from "@dottosora/canvas";
 import type { Color, Rect } from "@dottosora/core";
 import { arrowsToSvgPath, dashOf, gradientLine, shapeToSvgPath } from "@dottosora/vector";
 import type { SceneLayer, SceneLayers } from "./layer-actions";
@@ -60,6 +60,11 @@ function elementToSvg(el: SceneElement): string {
   const opacity = el.opacity === 1 ? undefined : el.opacity;
   switch (el.type) {
     case "stroke": {
+      const stamped = el.brush === "stamp" && stampedImage(el);
+      if (stamped) {
+        const { src, ...area } = stamped;
+        return tag("image", { ...area, href: src, opacity });
+      }
       // La transparencia va en cada capa, igual que al pintar en el canvas
       const layers = strokeLayers(el).map(({ d, alpha, lineWidth }) =>
         lineWidth === undefined
@@ -108,7 +113,7 @@ function textToSvg(el: TextElement, opacity: number | undefined) {
     "text",
     {
       fill: el.color,
-      "font-family": `${el.font ?? "VictorMono"}, monospace`,
+      "font-family": `'${el.font ?? "VictorMono"}', monospace`,
       "font-size": el.size,
       "font-weight": el.bold && "bold",
       "font-style": el.italic && "italic",

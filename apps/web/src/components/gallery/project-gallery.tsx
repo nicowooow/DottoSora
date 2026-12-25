@@ -20,11 +20,12 @@ import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
 import { navigate } from "@router/router";
 import { isDesktop } from "@utils/desktop";
 import FolderButton from "./folder-button";
+import MaterialsPanel from "./materials-panel";
 import ProjectCard, { DeletedCard, type FolderOption } from "./project-card";
 import WebImport from "./web-import";
 
 /** Qué se está viendo. id null = fuera de carpetas */
-type View = { kind: "folder"; id: string | null } | { kind: "recent" } | { kind: "trash" };
+type View = { kind: "folder"; id: string | null } | { kind: "recent" } | { kind: "materials" } | { kind: "trash" };
 const ROOT: View = { kind: "folder", id: null };
 
 const SORTS = {
@@ -92,7 +93,9 @@ export default function ProjectGallery({
     .sort((a, b) => b.deletedAt! - a.deletedAt!);
 
   const visible =
-    view.kind === "trash"
+    view.kind === "materials"
+      ? []
+      : view.kind === "trash"
       ? deleted
       : view.kind === "recent"
         ? kept
@@ -259,7 +262,9 @@ export default function ProjectGallery({
   const title =
     view.kind === "recent"
       ? "Recientes"
-      : view.kind === "trash"
+      : view.kind === "materials"
+        ? "Materiales"
+        : view.kind === "trash"
         ? "Papelera"
         : `Dibujos de ${MODE_LABELS[mode]}`;
 
@@ -339,6 +344,14 @@ export default function ProjectGallery({
                   icon="history"
                   active={view.kind === "recent"}
                   onOpen={() => setView({ kind: "recent" })}
+                />
+                <FolderButton
+                  row
+                  name="Materiales"
+                  icon="brush"
+                  pathSpray="/svg/tools.svg"
+                  active={view.kind === "materials"}
+                  onOpen={() => setView({ kind: "materials" })}
                 />
                 <FolderButton
                   row
@@ -459,7 +472,9 @@ export default function ProjectGallery({
                     </ul>
                   )}
 
-                  {visible.length > 0 ? (
+                  {view.kind === "materials" ? (
+                    <MaterialsPanel mode={mode} />
+                  ) : visible.length > 0 ? (
                     <ul className={grid}>
                       {visible.map((p) =>
                         view.kind === "trash" ? (
@@ -504,7 +519,7 @@ export default function ProjectGallery({
                   )}
                 </div>
 
-                {view.kind !== "trash" && (
+                {view.kind !== "trash" && view.kind !== "materials" && (
                   <div className="dialog-box [--dialog-bg:var(--color-deep)] [--dialog-border:var(--color-ocean)] absolute! bottom-5 left-1/2 -translate-x-1/2 flex items-stretch">
                     <button
                       type="button"

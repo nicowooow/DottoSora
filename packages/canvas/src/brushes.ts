@@ -5,10 +5,11 @@
 //   airbrush   = aerógrafo: capas cada vez más finas, se difumina hacia fuera
 //   watercolor = acuarela: capas con el borde movido, como agua que se corre
 //   chalk      = tiza: una capa con textura gruesa (grain.ts)
+//   stamp      = punta propia: va aparte, en tips.ts. Si no está cargada, tinta
 import type { Point } from "@dottosora/core";
 import { strokeOutline, outlineToSvgPath, type Stroke } from "./stroke";
 
-export type BrushType = "airbrush" | "watercolor" | "chalk";
+export type BrushType = "airbrush" | "watercolor" | "chalk" | "stamp";
 
 export type StrokeLayer = {
   /** Path SVG */

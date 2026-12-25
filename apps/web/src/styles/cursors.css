@@ -1,0 +1,38 @@
+/* Los cursores de DottoSora (drawing/cursors.ts) en toda la app. Solo si la
+   persona no ha elegido los del sistema (settings/cursors.ts). Fuera de las
+   capas de Tailwind, para ganar a cursor-pointer y compañía. */
+:root[data-cursors="own"] {
+  cursor: var(--cursor-default);
+
+  /* El navegador les pone la flecha del sistema */
+  :where(button, label, select, input, summary) {
+    cursor: var(--cursor-default);
+  }
+  :where(textarea, input:is([type="text"], [type="number"], [type="search"], [type="url"], :not([type]))) {
+    cursor: var(--cursor-text);
+  }
+  :is(.cursor-pointer, a[href], .px-select, .px-select option, .px-color) {
+    cursor: var(--cursor-pointer);
+  }
+  :is(.cursor-pointer, .px-select, .px-color):disabled {
+    cursor: var(--cursor-not-allowed);
+  }
+  .cursor-crosshair {
+    cursor: var(--cursor-crosshair);
+  }
+  .cursor-move {
+    cursor: var(--cursor-move);
+  }
+  .cursor-grab {
+    cursor: var(--cursor-grab);
+  }
+  .cursor-ns-resize {
+    cursor: var(--cursor-ns-resize);
+  }
+  .cursor-ew-resize {
+    cursor: var(--cursor-ew-resize);
+  }
+  .cursor-nwse-resize {
+    cursor: var(--cursor-nwse-resize);
+  }
+}

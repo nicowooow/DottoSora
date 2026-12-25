@@ -1,11 +1,12 @@
-// Contenido del dialog de Ajustes: Proyecto · Color de fondo
+// Contenido del dialog de Ajustes: Proyecto · Color de fondo · Cursor
 import type { Layers } from "@dottosora/tools";
 import { useEscape } from "@utils/use-escape";
 import { useState } from "react";
 import ColorPill from "../ui/color-pill";
-import { inputClass, Segmented } from "../forms/fields";
+import { Field, inputClass, Segmented } from "../forms/fields";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
+import { setCursorSettings, useCursorSettings } from "@/settings/cursors";
 import { MODE_LABELS, UNIT_LABELS } from "@/project/presets";
 import { outsideColor } from "@/project/sheet";
 import type { Project } from "@/project/types";
@@ -31,6 +32,7 @@ export default function SettingsPanel({
   onClose: () => void;
 }) {
   const { listColors } = useColor();
+  const cursors = useCursorSettings();
   const { project, setProject, save, saveName, remove, close, leave } = useProject();
   // Mensaje de lo último que se hizo ("Guardado", "Error"...)
   const [status, setStatus] = useState<string | null>(null);
@@ -157,6 +159,30 @@ export default function SettingsPanel({
           </div>
         </SectionPanel>
       )}
+
+      <SectionPanel title="Cursor">
+        <Segmented
+          value={cursors.theme}
+          options={[
+            { value: "own", label: "DottoSora" },
+            { value: "system", label: "Del sistema" },
+          ]}
+          onChange={(theme) => setCursorSettings({ theme })}
+        />
+        {cursors.theme === "own" && (
+          <Field label="Al dibujar a mano" group>
+            <Segmented
+              value={cursors.draw}
+              options={[
+                { value: "crosshair", label: "Cruz" },
+                { value: "pen", label: "Lápiz" },
+              ]}
+              onChange={(draw) => setCursorSettings({ draw })}
+            />
+          </Field>
+        )}
+        <p className="text-xs text-muted">Vale para toda la app.</p>
+      </SectionPanel>
 
       {status && (
         <p role="status" className="text-sm text-ice">

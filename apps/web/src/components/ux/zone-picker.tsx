@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Point, Rect, Size } from "@dottosora/core";
 import type { Editor } from "@dottosora/tools";
+import { cursorCss } from "@/drawing/cursors";
 
 /** Px de pantalla: menos es un clic sin querer */
 const MIN_DRAG = 4;
@@ -69,7 +70,8 @@ export default function ZonePicker({
   return (
     <div
       ref={boxRef}
-      className={`fixed inset-0 z-20 overflow-hidden touch-none cursor-crosshair ${zone ? "" : "bg-abyss/40"}`}
+      className={`fixed inset-0 z-20 overflow-hidden touch-none ${zone ? "" : "bg-abyss/40"}`}
+      style={{ cursor: cursorCss("crosshair") }}
       onMouseDown={(e) => {
         if (e.button === 1) e.preventDefault();
       }}

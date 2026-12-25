@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { onTipsChange } from "@dottosora/canvas";
 import { onImageLoad, type Editor, type EditorPointer, type TextRequest } from "@dottosora/tools";
+import { cursorCss } from "@/drawing/cursors";
 import { createGuides } from "@/drawing/guides";
 import { canvasBackground } from "@/project/sheet";
 import type { Project } from "@/project/types";
@@ -50,7 +51,7 @@ export default function DrawingSurface({
       const size = { width: canvas.clientWidth, height: canvas.clientHeight };
       if (grid) guides.grid(ctx, editor.view(), size);
       if (ruler) guides.ruler(ctx, editor.view(), size);
-      canvas.style.cursor = panRef.current ? "grabbing" : editor.cursor();
+      canvas.style.cursor = cursorCss(panRef.current ? "grabbing" : editor.cursor());
     };
     // Muchos cambios en el mismo fotograma = un solo repintado
     const schedule = () => {

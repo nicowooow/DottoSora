@@ -67,7 +67,7 @@ export type ToolHost<Doc> = {
 };
 
 export type Tool<Doc> = {
-  /** Cursor CSS */
+  /** Cursor CSS, o uno que CSS no tiene: "rotate" (girar) y "draw" (dibujar a mano) */
   cursor: string;
   down?: (e: ToolPointer, host: ToolHost<Doc>) => void;
   /** También llega sin pulsar (la pluma lo usa para la vista previa) */

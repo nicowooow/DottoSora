@@ -1,3 +1,4 @@
+import { cursorCss } from "@/drawing/cursors";
 import type { PointerEvent } from "react";
 import { point } from "./geometry";
 
@@ -127,7 +128,7 @@ export const ArcSlider = ({
         stroke="transparent"
         strokeWidth={width + 24}
         fill="none"
-        style={{ cursor: "pointer", touchAction: "none", pointerEvents: "auto" }}
+        style={{ cursor: cursorCss("pointer"), touchAction: "none", pointerEvents: "auto" }}
         onPointerDown={(e) => {
           e.currentTarget.setPointerCapture(e.pointerId);
           pick(e);

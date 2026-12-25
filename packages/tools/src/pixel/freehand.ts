@@ -46,7 +46,7 @@ export function createPixelFreehandTool(kind: "pencil" | "eraser"): Tool<PixelDo
   };
 
   return {
-    cursor: "crosshair",
+    cursor: "draw",
     down: (e, host) => paint(cellAt(e.point), false, host),
     move(e, host) {
       const last = path.at(-1);

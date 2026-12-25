@@ -96,7 +96,7 @@ export function createFreehandTool(
   };
 
   return {
-    cursor: "crosshair",
+    cursor: "draw",
     down(e, host) {
       dismiss(host);
       straight = false;

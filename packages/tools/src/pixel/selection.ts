@@ -60,7 +60,7 @@ export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): 
     marks.lift = null;
   };
 
-  return {
+  const tool: Tool<PixelDoc> = {
     cursor: "default",
     down(e, host) {
       const cell = cellAt(e.point);
@@ -72,8 +72,13 @@ export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): 
       }
       host.redraw();
     },
-    move(e, host) {
-      if (moving) {
+    move(e, host, pressed) {
+      if (!pressed) {
+        const cursor = marks.cells.has(keyOf(cellAt(e.point))) ? "move" : "default";
+        if (cursor === tool.cursor) return;
+        tool.cursor = cursor;
+        host.redraw();
+      } else if (moving) {
         const cell = cellAt(e.point);
         const dx = cell.x - moving.from.x, dy = cell.y - moving.from.y;
         if (dx === moving.dx && dy === moving.dy) return;
@@ -119,6 +124,7 @@ export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): 
     },
     leave(host) {
       clear();
+      tool.cursor = "default";
       moving = null;
       zone = null;
       host.preview(null);
@@ -132,4 +138,5 @@ export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): 
       for (const c of marks.cells.values()) ctx.fillRect(c.x + dx, c.y + dy, 1, 1);
     },
   };
+  return tool;
 }

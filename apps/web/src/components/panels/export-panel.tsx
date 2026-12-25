@@ -1,20 +1,23 @@
 // Exportar: qué parte del dibujo, en qué formato y de qué tamaño.
 import { useEffect, useRef, useState } from "react";
+import type { Rect } from "@dottosora/core";
 import type { Clip } from "@dottosora/tools";
 import DraftNumber from "../inputs/draft-number";
-import { Field, inputClass, Segmented } from "../forms/fields";
+import { Field, inputClass, NumberInput, Segmented } from "../forms/fields";
 import { IconButton } from "../ui/icon-button";
 import {
   allowedScale, exportImage, exportSvg, fileName, type ImageFormat,
 } from "@/project/export-image";
 import { toPixelDoc, toSceneDoc } from "@/drawing/project-doc";
-import { loadProjectImages, paintedArea, paintProject } from "@/project/paint-project";
+import {
+  defaultFrame, frameArea, loadProjectImages, paintProject, type Frame,
+} from "@/project/paint-project";
 import { withOnlyClip, withOnlyLayers } from "@/project/project-part";
 import type { Project } from "@/project/types";
 import { downloadFile } from "@utils/file";
 
 type Format = ImageFormat | "svg" | "json";
-type What = "sheet" | "drawn" | "selection";
+type What = "all" | "drawn" | "area" | "selection";
 
 // Pixel Art a su tamaño real saldría a 32 × 32: se ofrece mucho más grande
 const SCALES = { "pixel-art": [1, 4, 8, 16, 32], canvas: [0.5, 1, 2, 4], vectorial: [0.5, 1, 2, 4] };
@@ -29,15 +32,23 @@ const NOTES: Partial<Record<Format, string>> = {
 export default function ExportPanel({
   project,
   clip,
+  zone,
+  onPickZone,
 }: {
   project: Project;
   /** Lo seleccionado; null = nada */
   clip: Clip | null;
+  /** La zona marcada sobre el dibujo; null = aún ninguna */
+  zone: Rect | null;
+  /** Dejar que la marque */
+  onPickZone: () => void;
 }) {
   const pixelArt = project.mode === "pixel-art";
   const [name, setName] = useState(project.name);
   const [format, setFormat] = useState<Format>("png");
-  const [what, setWhat] = useState<What>(clip ? "selection" : "sheet");
+  const [what, setWhat] = useState<What>(clip ? "selection" : "all");
+  /** null = sin tocar: un poco de aire solo con todo lo dibujado */
+  const [ownMargin, setMargin] = useState<number | null>(null);
   const [scale, setScale] = useState(pixelArt ? 8 : 1);
   const [background, setBackground] = useState<"sheet" | "none">(clip ? "none" : "sheet");
   const [quality, setQuality] = useState(0.9);
@@ -48,10 +59,17 @@ export default function ExportPanel({
     () => new Set(layers.filter((l) => l.visible).map((l) => l.id)),
   );
 
-  const crop = what !== "sheet";
+  const infinite = project.sheet.kind === "infinite";
+  // Si se echó atrás al marcar la zona, sigue siendo todo
+  const shown = what === "area" && !zone ? "all" : what;
+  const margin = ownMargin ?? (shown === "all" ? defaultFrame(project).margin : 0);
+  const frame: Frame = {
+    what: shown === "area" ? zone! : shown === "all" ? "all" : "drawn",
+    margin,
+  };
   const transparent = background === "none" && format !== "jpeg";
   const part = what === "selection" && clip ? withOnlyClip(project, clip) : withOnlyLayers(project, layerIds);
-  const area = paintedArea(part, crop);
+  const { area } = frameArea(part, frame);
   const real = allowedScale(scale, area);
   const size = { width: Math.round(area.width * real), height: Math.round(area.height * real) };
   const empty = what !== "selection" && layerIds.size === 0;
@@ -72,9 +90,9 @@ export default function ExportPanel({
         await downloadFile(JSON.stringify(project, null, 2), file, "application/json");
       } else if (format === "svg") {
         if (part.mode === "pixel-art") return;
-        await downloadFile(exportSvg(part, { transparent, crop }), file, "image/svg+xml");
+        await downloadFile(exportSvg(part, { transparent, frame }), file, "image/svg+xml");
       } else {
-        const image = await exportImage(part, { format, scale, transparent, crop, quality });
+        const image = await exportImage(part, { format, scale, transparent, frame, quality });
         await downloadFile(image, file, image.type);
       }
       setStatus({ text: `Descargado: ${file}` });
@@ -108,13 +126,33 @@ export default function ExportPanel({
           <>
             <Field label="Qué se exporta" group>
               <Segmented
-                value={what}
+                value={shown}
                 options={[
-                  { value: "sheet", label: project.sheet.kind === "normal" ? "La hoja entera" : "Con margen" },
-                  { value: "drawn", label: "Justo lo dibujado" },
+                  { value: "all", label: infinite ? "Todo lo dibujado" : "La hoja entera" },
+                  ...(infinite ? [] : [{ value: "drawn" as const, label: "Justo lo dibujado" }]),
+                  { value: "area", label: "Elegir una zona" },
                   ...(clip ? [{ value: "selection" as const, label: "Lo seleccionado" }] : []),
                 ]}
-                onChange={setWhat}
+                onChange={(next) => {
+                  setWhat(next);
+                  if (next === "area") onPickZone();
+                }}
+              />
+              {shown === "area" && (
+                <button
+                  type="button"
+                  onClick={onPickZone}
+                  className="self-start pt-2 text-sm text-muted hover:text-fg underline cursor-pointer"
+                >
+                  Marcar otra zona
+                </button>
+              )}
+            </Field>
+            <Field label={pixelArt ? "Margen alrededor, en celdas" : "Margen alrededor, en px"}>
+              <NumberInput
+                value={margin}
+                min={0}
+                onChange={(n) => setMargin(Math.min(2000, Math.max(0, Math.round(n))))}
               />
             </Field>
             {what !== "selection" && layers.length > 1 && (
@@ -183,7 +221,7 @@ export default function ExportPanel({
           </Field>
         )}
         {format !== "json" && (
-          <Preview project={part} crop={crop} transparent={transparent} white={format === "jpeg"} />
+          <Preview project={part} frame={frame} transparent={transparent} white={format === "jpeg"} />
         )}
       </div>
 
@@ -205,12 +243,12 @@ export default function ExportPanel({
 /** Cómo quedará. Los cuadros son lo transparente */
 function Preview({
   project,
-  crop,
+  frame,
   transparent,
   white,
 }: {
   project: Project;
-  crop: boolean;
+  frame: Frame;
   transparent: boolean;
   white: boolean;
 }) {
@@ -228,7 +266,7 @@ function Preview({
           const fit = 480 / Math.max(width, height);
           return project.mode === "pixel-art" ? Math.max(1, Math.floor(fit)) : Math.min(2, fit);
         },
-        { transparent, crop },
+        { transparent, frame },
       );
     });
     return () => {

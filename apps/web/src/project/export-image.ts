@@ -3,7 +3,7 @@
 import type { Rect } from "@dottosora/core";
 import { sceneToSvg } from "@dottosora/tools";
 import { toSceneDoc } from "@/drawing/project-doc";
-import { loadProjectImages, paintedArea, paintProject } from "./paint-project";
+import { frameArea, loadProjectImages, paintProject, type Frame } from "./paint-project";
 import type { Project } from "./types";
 
 export type ImageFormat = "png" | "jpeg" | "webp";
@@ -26,8 +26,8 @@ export type ImageOptions = {
   scale: number;
   /** Sin el color de la hoja. JPG no sabe: sale en blanco */
   transparent: boolean;
-  /** Solo lo dibujado, sin el resto de la hoja */
-  crop: boolean;
+  /** Qué zona, y con cuánto margen */
+  frame: Frame;
   /** 0–1, para JPG y WebP */
   quality: number;
 };
@@ -37,11 +37,10 @@ export async function exportImage(project: Project, options: ImageOptions): Prom
   const out = document.createElement("canvas");
   paintProject(out, project, (area) => allowedScale(options.scale, area), {
     transparent: options.transparent,
-    crop: options.crop,
+    frame: options.frame,
   });
   if (options.format === "jpeg") {
     const ctx = out.getContext("2d")!;
-    ctx.resetTransform();
     ctx.globalCompositeOperation = "destination-over"; // por debajo de lo dibujado
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, out.width, out.height);
@@ -60,8 +59,9 @@ export async function exportImage(project: Project, options: ImageOptions): Prom
 
 export function exportSvg(
   project: Exclude<Project, { mode: "pixel-art" }>,
-  { transparent, crop }: Pick<ImageOptions, "transparent" | "crop">,
+  { transparent, frame }: Pick<ImageOptions, "transparent" | "frame">,
 ) {
   const doc = toSceneDoc(project);
-  return sceneToSvg(doc, paintedArea(project, crop), transparent ? null : doc.background);
+  const { inside, area } = frameArea(project, frame);
+  return sceneToSvg(doc, area, transparent ? null : doc.background, inside);
 }

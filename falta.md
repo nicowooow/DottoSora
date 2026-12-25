@@ -26,7 +26,7 @@ Marca con `[x]` lo que se vaya terminando.
 - [ ] Importar imágenes arrastrándolas al lienzo.
 - [x] **Exportar SVG** en Vectorial. La textura del lápiz y la tiza sale lisa.
 - [x] **Opciones al exportar PNG**: escala (x2, x4...) y fondo transparente.
-- [x] Exportar solo lo seleccionado, solo lo dibujado o algunas capas; en PNG, JPG, WebP, SVG o proyecto.
+- [x] Exportar solo lo seleccionado, solo lo dibujado, una zona marcada a mano o algunas capas, con el margen que se quiera; en PNG, JPG, WebP, SVG o proyecto.
 - [ ] **Guardado automático** en la lista de dibujos. Hoy el dibujo abierto sobrevive a refrescar, pero en la lista solo entra al guardar.
 
 ## 3. Mejorar lo que ya hay

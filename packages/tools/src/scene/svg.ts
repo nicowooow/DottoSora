@@ -23,10 +23,23 @@ const tag = (name: string, attributes: Attributes, children = "") => {
   return children ? `<${name}${list}>${children}</${name}>` : `<${name}${list}/>`;
 };
 
-/** background = null: fondo transparente */
-export function sceneToSvg(doc: SceneLayers, area: Rect, background: Color | null): string {
+/**
+ * background = null: fondo transparente. inside = la parte del dibujo que se ve;
+ * de ahí a area queda el margen
+ */
+export function sceneToSvg(
+  doc: SceneLayers,
+  area: Rect,
+  background: Color | null,
+  inside: Rect = area,
+): string {
   const { x, y, width, height } = area;
-  const body = doc.layers.flatMap((layer, i) => layerToSvg(layer, baseOf(doc.layers, i)));
+  let body = doc.layers.flatMap((layer, i) => layerToSvg(layer, baseOf(doc.layers, i)));
+  if (inside !== area) {
+    // Un <svg> dentro de otro recorta lo que se sale
+    const viewBox = `${inside.x} ${inside.y} ${inside.width} ${inside.height}`;
+    body = [tag("svg", { ...inside, viewBox }, `\n${body.join("\n")}\n`)];
+  }
   if (background) body.unshift(tag("rect", { x, y, width, height, fill: background }));
   return tag(
     "svg",

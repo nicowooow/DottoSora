@@ -1,5 +1,6 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Rect } from "@dottosora/core";
 import type { Clip, FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
 import Header from "@components/layout/header";
 import ColorPicker from "@components/inputs/color-picker/color-picker";
@@ -33,6 +34,7 @@ import FormSuggestionBar from "./form-suggestion-bar";
 import WritingBar from "./writing-bar";
 import Menu from "./menu";
 import SidePanel from "./side-panel";
+import ZonePicker from "./zone-picker";
 
 const DEFAULT_COLOR = "#5FE6F0";
 /** Lo que se ve el aviso de "Grosor: 12", en ms */
@@ -96,8 +98,15 @@ export default function DrawingWorkspace({
       // localStorage bloqueado: vale hasta recargar
     }
   };
-  /** clip: lo seleccionado al abrir Exportar */
-  const [files, setFiles] = useState<{ kind: "import" | "export"; clip: Clip | null } | null>(null);
+  const [files, setFiles] = useState<{
+    kind: "import" | "export";
+    /** Lo seleccionado al abrir Exportar */
+    clip?: Clip | null;
+    /** La zona marcada para exportar */
+    zone?: Rect;
+    /** Marcándola ahora: la ventana se aparta, sin perder lo elegido */
+    picking?: boolean;
+  } | null>(null);
   const [colorOpen, setColorOpen] = useState(false);
   const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
 
@@ -275,6 +284,7 @@ export default function DrawingWorkspace({
   // Esc, un paso cada vez: cierra el color, los ajustes, cancela lo que esté a medias,
   // suelta la herramienta y abre el menú
   useEscape(() => {
+    if (files?.picking) return setFiles({ ...files, picking: false });
     if (colorOpen) return setColorOpen(false);
     if (panelOpen) return setPanelOpen(false);
     if (editor.cancel()) return;
@@ -305,16 +315,23 @@ export default function DrawingWorkspace({
         onToggleGrid={() => setGuides({ grid: !grid, ruler })}
         rulerOn={ruler}
         onToggleRuler={() => setGuides({ grid, ruler: !ruler })}
-        onImport={() => setFiles({ kind: "import", clip: null })}
+        onImport={() => setFiles({ kind: "import" })}
         onExport={() => setFiles({ kind: "export", clip: chosen?.copy() ?? null })}
       />
       <Dialog
-        open={files !== null}
-        onClose={() => setFiles(null)}
+        open={files !== null && !files.picking}
+        onClose={() => setFiles((f) => (f?.picking ? f : null))}
         title={files?.kind === "import" ? "Importar" : "Exportar"}
         className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(38rem,calc(100vw-2rem))]"
       >
-        {files?.kind === "export" && <ExportPanel project={project} clip={files.clip} />}
+        {files?.kind === "export" && (
+          <ExportPanel
+            project={project}
+            clip={files.clip ?? null}
+            zone={files.zone ?? null}
+            onPickZone={() => setFiles({ ...files, picking: true })}
+          />
+        )}
         {files?.kind === "import" && (
           <ImportPanel
             project={project}
@@ -336,6 +353,14 @@ export default function DrawingWorkspace({
           grid={grid}
           ruler={ruler}
         />
+        {files?.picking && (
+          <ZonePicker
+            editor={editor}
+            sheet={sheetSize(project)}
+            wholeCells={project.mode === "pixel-art"}
+            onPick={(zone) => setFiles({ ...files, zone, picking: false })}
+          />
+        )}
         {layersOpen && (
           <LayersPanel
             editor={editor}

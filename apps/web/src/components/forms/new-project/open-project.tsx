@@ -89,7 +89,7 @@ export default function OpenProject({
               <button
                 type="button"
                 onClick={() => onOpen(p)}
-                className="open flex-1 min-w-0 px-4 py-2 text-left cursor-pointer"
+                className="open flex-1 min-w-0 p-2 text-left cursor-pointer"
               >
                 <ProjectSummary project={p} />
               </button>

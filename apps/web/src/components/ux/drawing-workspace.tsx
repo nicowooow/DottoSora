@@ -11,6 +11,7 @@ import ObjectPanel from "@components/panels/object-panel";
 import PixelPanel from "@components/panels/pixel-panel";
 import ToolPanel from "@components/panels/tool-panel";
 import { useProject } from "@/context/project-context";
+import { setOpenDrawing } from "@/mcp/app";
 import { allowedColor } from "@/drawing/allowed-color";
 import {
   forgetSystemCopy, getClip, isOwnCopy, readSystem, readTransfer, setClip, type External,
@@ -156,6 +157,11 @@ export default function DrawingWorkspace({
         ),
     }),
   );
+  // Para que una IA pueda dibujar en él (MCP)
+  useEffect(() => {
+    setOpenDrawing({ id: project.id, editor, layers });
+    return () => setOpenDrawing(null);
+  }, [project.id, editor, layers]);
   useEffect(() => editor.setTool(toolId), [editor, toolId]);
   // Después de setTool: al cambiar, la pluma termina su curva con sus propios ajustes
   useEffect(() => editor.setStyle(style), [editor, style]);

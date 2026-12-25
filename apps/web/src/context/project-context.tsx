@@ -20,6 +20,8 @@ type IProjectContext = {
   setProject: Dispatch<SetStateAction<Project | null>>;
   /** Abre un proyecto. No avisa: envuélvelo en leave() */
   openProject: (project: Project) => void;
+  /** Tiene cambios sin guardar */
+  unsaved: boolean;
   /** Cambia cada vez que se abre o se cierra un proyecto */
   session: number;
   /** Guarda el proyecto actual en el navegador (también con Ctrl/Cmd + S) */
@@ -191,6 +193,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
   return (
     <ProjectContext.Provider value={{
         project,
+        unsaved,
         setProject,
         openProject,
         session,

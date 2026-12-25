@@ -1,5 +1,6 @@
 import type { ComponentType } from "react";
 import { usePathname } from "@router/router";
+import McpHost from "@components/ux/mcp-host";
 import SendToAppDialog from "@components/ux/send-to-app-dialog";
 import UnsavedDialog from "@components/ux/unsaved-dialog";
 import Home from "@pages/home/index";
@@ -21,6 +22,7 @@ export default function App() {
   return (
     <>
       <Page />
+      <McpHost />
       <UnsavedDialog />
       <SendToAppDialog />
     </>

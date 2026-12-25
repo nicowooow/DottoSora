@@ -3,8 +3,10 @@ import DottoSoraVectorial from "@assets/img/dotto-sora-vectorial.webp";
 import DottoSoraPixelArt from "@assets/img/dotto-sora-pixel-art.webp";
 import "@styles/home.css";
 import Brand from "@components/ui/brand";
+import McpButton from "@components/ux/mcp-button";
 import RecentProjects from "@components/ux/recent-projects";
 import { useProject } from "@/context/project-context";
+import { isDesktop } from "@utils/desktop";
 import type { Project } from "@/project/types";
 import { navigate } from "@router/router";
 import OptionToChoose, {
@@ -63,6 +65,12 @@ export default function ChooseOption() {
           listClassName="grid sm:grid-cols-3 gap-2 sm:gap-8"
           onOpen={openRecent}
         />
+
+        {isDesktop && (
+          <div className="flex justify-center">
+            <McpButton />
+          </div>
+        )}
       </div>
     </main>
   );

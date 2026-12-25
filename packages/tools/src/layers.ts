@@ -279,6 +279,17 @@ export function createLayers<Content>(
     /** Por qué no se puede dibujar en la activa; null = se puede */
     blocked: () => whyBlocked(editor.doc(), active),
 
+    /** Las capas con lo que tienen dentro */
+    contents: () => editor.doc().layers,
+
+    /** Cambia lo que tiene una capa, en un solo paso de deshacer */
+    edit(id: string, change: (content: Content) => Content) {
+      editor.settle();
+      const index = indexOf(id);
+      const layer = editor.doc().layers[index];
+      commit(editor.doc().layers.with(index, { ...layer, content: change(layer.content) }));
+    },
+
     add(name?: string) {
       editor.settle();
       const { layers } = editor.doc();

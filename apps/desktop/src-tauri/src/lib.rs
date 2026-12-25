@@ -9,17 +9,29 @@
 // `invoke("nombre")` de @tauri-apps/api, por ejemplo para guardar archivos.
 
 mod handwriting;
+mod http;
+mod mcp_server;
+mod mcp_stdio;
 mod tablet;
 mod web_bridge;
 mod web_import;
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+  // Abierta por una IA como puente del MCP: sin ventana
+  if std::env::args().nth(1).as_deref() == Some("--mcp") {
+    return mcp_stdio::run();
+  }
   tauri::Builder::default()
     .manage(web_import::WebImport::default())
+    .manage(mcp_server::Mcp::default())
     .invoke_handler(tauri::generate_handler![
       handwriting::handwriting_to_text,
       tablet::tablet_connected,
+      mcp_server::mcp_start,
+      mcp_server::mcp_stop,
+      mcp_server::mcp_status,
+      mcp_server::mcp_answer,
       web_import::web_import_start,
       web_import::web_import_open,
       web_import::web_import_wait,

@@ -51,6 +51,18 @@ Paletas como PICO-8 o Game Boy, tramas, luces y sombras, y lápiz sin esquinas d
 
 <img src="docs/capturas/seleccion.webp" alt="Varios trazos elegidos a la vez mientras se les cambia el color" />
 
+## Dibujar con una IA (MCP)
+
+La app de escritorio trae un servidor [MCP](https://modelcontextprotocol.io): una IA como Claude puede ver el dibujo abierto y dibujar en él, en los tres modos. Lo ves en el momento y lo deshaces con `Ctrl+Z`.
+
+1. En el inicio, pulsa **Conectar con una IA (MCP)** y luego **Iniciar MCP**.
+2. Elige tu IA (Claude Code, Claude Desktop, Cursor u otra) y copia lo que sale.
+3. Pídele algo: «dibuja un faro al atardecer en DottoSora».
+
+Está apagado hasta que lo inicias, solo escucha en tu equipo y pide una clave. La IA puede abrir, crear, cambiar y guardar dibujos, pero no borrarlos.
+
+## La galería
+
 Los dibujos se guardan en una galería por modo, con carpetas, recientes y papelera.
 
 <img src="docs/capturas/galeria.webp" alt="Galería con los dibujos de Canvas" />

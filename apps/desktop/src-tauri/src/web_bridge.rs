@@ -4,13 +4,14 @@
 // manda: aquí se abre un servidor mínimo que espera UN envío y se cierra.
 //   - Solo escucha en 127.0.0.1: desde otro equipo no se puede llegar a él.
 //   - Solo acepta a quien traiga la clave de esta vez y venga de la web de DottoSora.
-use std::io::{self, ErrorKind, Read, Write};
+use std::io::{self, ErrorKind, Write};
 use std::net::{Ipv4Addr, TcpListener, TcpStream};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
-const MAX_HEAD: usize = 16 * 1024;
+use crate::http::{read_body, read_head};
+
 const MAX_BODY: usize = 1024 * 1024 * 1024;
 /// El navegador abre a veces conexiones que no usa: no se espera mucho por ellas
 const HEAD_TIMEOUT: Duration = Duration::from_secs(2);
@@ -79,52 +80,25 @@ impl WebBridge {
     stream.set_read_timeout(Some(HEAD_TIMEOUT))?;
     stream.set_write_timeout(Some(HEAD_TIMEOUT))?;
 
-    let mut data = Vec::new();
-    let mut chunk = [0u8; 8192];
-    let head_end = loop {
-      if let Some(at) = data.windows(4).position(|w| w == b"\r\n\r\n") {
-        break at;
-      }
-      if data.len() > MAX_HEAD {
-        return self.answer(&mut stream, "431 Request Header Fields Too Large");
-      }
-      match stream.read(&mut chunk)? {
-        0 => return Ok(None),
-        n => data.extend_from_slice(&chunk[..n]),
-      }
-    };
-    let mut body = data.split_off(head_end + 4);
-    let head = String::from_utf8_lossy(&data).into_owned();
-    let mut lines = head.split("\r\n");
-    let first = lines.next().unwrap_or_default();
-    let header = |name: &str| {
-      head.split("\r\n").skip(1).find_map(|line| {
-        let (key, value) = line.split_once(':')?;
-        key.eq_ignore_ascii_case(name).then(|| value.trim())
-      })
-    };
-
-    if header("origin") != Some(self.origin.as_str()) {
+    let head = read_head(&mut stream)?;
+    if head.header("origin") != Some(self.origin.as_str()) {
       return self.answer(&mut stream, "403 Forbidden");
     }
     // El navegador pregunta antes si puede enviar
+    let first = head.first();
     if first.starts_with("OPTIONS ") {
       return self.answer(&mut stream, "204 No Content");
     }
     if first.split(' ').take(2).ne(["POST", &format!("/{}", self.token)]) {
       return self.answer(&mut stream, "403 Forbidden");
     }
-    let length = match header("content-length").and_then(|v| v.parse::<usize>().ok()) {
-      Some(n) if n <= MAX_BODY && n >= body.len() => n,
-      _ => return self.answer(&mut stream, "413 Content Too Large"),
+    let Some(length) = head.body_length(MAX_BODY) else {
+      return self.answer(&mut stream, "413 Content Too Large");
     };
 
     stream.set_read_timeout(Some(BODY_TIMEOUT))?;
-    let missing = (length - body.len()) as u64;
-    (&mut stream).take(missing).read_to_end(&mut body)?;
-    if body.len() != length {
-      return Ok(None); // se cortó a medias: puede volver a enviarlo
-    }
+    // Si se corta a medias es un error: puede volver a enviarlo
+    let body = read_body(&mut stream, head, length)?;
     self.answer(&mut stream, "200 OK")?;
     Ok(Some(body))
   }
@@ -149,6 +123,7 @@ impl WebBridge {
 #[cfg(test)]
 mod tests {
   use super::*;
+  use std::io::Read;
 
   const ORIGIN: &str = "http://localhost:5173";
 

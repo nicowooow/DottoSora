@@ -82,6 +82,7 @@ Marca con `[x]` lo que se vaya terminando.
 - [ ] **Pruebas automáticas** en el repositorio: hoy no hay ninguna. Empezar por `packages/*`, que no dependen de React.
 - [ ] Medir y mejorar los dibujos grandes: se repinta la escena entera en cada cambio.
 - [x] **Escritorio**: traer los dibujos del navegador del mismo equipo («Traer de la web»).
+- [x] **Escritorio**: MCP para que una IA vea el dibujo y dibuje en él (`apps/web/src/mcp` y `mcp_server.rs`).
 - [ ] Al publicar la web, poner su dirección en `apps/desktop/src-tauri/src/web_import.rs` (`WEB_ORIGIN`).
 - [ ] **Escritorio (Tauri)**: abrir y guardar archivos con las ventanas del sistema. Hoy usa lo mismo que el navegador.
 - [ ] Que GitHub compile y pase las pruebas en cada push.

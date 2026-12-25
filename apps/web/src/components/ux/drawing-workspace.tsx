@@ -28,7 +28,9 @@ import { useEscape } from "@utils/use-escape";
 import { usePanelSize } from "@utils/use-panel-size";
 import Dialog from "./dialog";
 import DrawingSurface from "./drawing-surface";
+import { canReadHandwriting } from "@/drawing/handwriting";
 import FormSuggestionBar from "./form-suggestion-bar";
+import WritingBar from "./writing-bar";
 import Menu from "./menu";
 import SidePanel from "./side-panel";
 
@@ -359,6 +361,7 @@ export default function DrawingWorkspace({
                 editor={editor}
                 objects={objects}
                 keepRatio={style.keepRatio}
+                textLook={{ ...setups.text!.initial, ...settings.text }}
                 onCopy={copy}
                 onPaste={() => void pasteFromButton()}
               />
@@ -384,6 +387,9 @@ export default function DrawingWorkspace({
         )}
         {suggestion && (
           <FormSuggestionBar suggestion={suggestion} onClose={() => editor.cancel()} />
+        )}
+        {canReadHandwriting && objects && toolId && setups[toolId]?.keys.includes("writing") && style.writing === "ask" && (
+          <WritingBar objects={objects} look={{ ...setups.text!.initial, ...settings.text }} raised={suggestion !== null} />
         )}
         {notice && (
           <p

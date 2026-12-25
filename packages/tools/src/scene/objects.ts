@@ -9,9 +9,10 @@ import { toCurve } from "./curve";
 import { styleKeys, styleOf, withStyle } from "./element-style";
 import {
   copyElements, elementBounds, newId, removeElements, translate,
-  type SceneDoc, type SceneElement,
+  type SceneDoc, type SceneElement, type StrokeElement,
 } from "./elements";
 import { formsOf, toForm, type FormStyle } from "./forms";
+import { watchWriting, writingToText } from "./writing";
 import { reorder, rotateElement, scaleElement, type Order } from "./transform";
 
 /** Los elegidos. La comparten Seleccionar, Lazo y el panel */
@@ -250,6 +251,13 @@ export function createObjects(
     convertToForm(kind: FormKind) {
       const form = state().forms.find((f) => f.kind === kind);
       if (form) change((el) => toForm(el, form, formStyle));
+    },
+
+    /** Avisa al parar de escribir a mano */
+    watchWriting: (onWriting: (strokes: StrokeElement[] | null) => void) =>
+      watchWriting(editor, onWriting),
+    writingToText(strokes: StrokeElement[], text: string, look: Pick<ToolStyle, "font" | "bold" | "italic">) {
+      editor.commit(writingToText(editor.doc(), strokes, text, look));
     },
 
     /** Todo lo que se ve y no está bloqueado */

@@ -3,6 +3,7 @@
 import { isSettingUsed, type ToolSettings, type ToolSetup, type ToolStyle } from "@dottosora/tools";
 import { PIXEL_MAX_SIZE, SETTING_CONTROLS, settingChange, type SettingControl } from "@/drawing/setting-controls";
 import type { ToolId } from "@/drawing/tool-items";
+import { canReadHandwriting } from "@/drawing/handwriting";
 import { useMaterials } from "@/materials/library";
 import type { Mode } from "@/project/types";
 import StrokePreview from "../ui/stroke-preview";
@@ -33,7 +34,9 @@ export default function ToolPanel({
   }
 
   const { color, ...settings } = style;
-  const keys = setup.keys.filter((key) => isSettingUsed(key, settings));
+  const keys = setup.keys.filter(
+    (key) => isSettingUsed(key, settings) && (key !== "writing" || canReadHandwriting),
+  );
 
   const controlOf = (key: keyof ToolSettings): SettingControl => {
     const control = SETTING_CONTROLS[key];

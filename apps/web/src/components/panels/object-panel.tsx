@@ -1,8 +1,9 @@
 // Lo elegido con Seleccionar o Lazo: posición, tamaño, giro, vista, orden y aspecto.
-import { useSyncExternalStore } from "react";
-import { isSettingUsed, type Align, type Editor, type Objects, type Order } from "@dottosora/tools";
+import { useState, useSyncExternalStore } from "react";
+import { isSettingUsed, type Align, type Editor, type Objects, type Order, type StrokeElement, type ToolSettings } from "@dottosora/tools";
 import { useProject } from "@/context/project-context";
 import { SETTING_CONTROLS, settingChange } from "@/drawing/setting-controls";
+import { canReadHandwriting, readHandwriting } from "@/drawing/handwriting";
 import { useMaterials } from "@/materials/library";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
@@ -29,6 +30,7 @@ export default function ObjectPanel({
   editor,
   objects,
   keepRatio,
+  textLook,
   onCopy,
   onPaste,
 }: {
@@ -36,6 +38,8 @@ export default function ObjectPanel({
   objects: Objects;
   /** Ajuste "Al escalar" de la herramienta: vale también para ancho y alto */
   keepRatio: boolean;
+  /** Cómo quedan los trazos al pasarlos a texto */
+  textLook: Pick<ToolSettings, "font" | "bold" | "italic">;
   onCopy: () => void;
   onPaste: () => void;
 }) {
@@ -43,6 +47,7 @@ export default function ObjectPanel({
     editor.subscribe,
     objects.state,
   );
+  const [unread, setUnread] = useState(false);
   const { project } = useProject();
   const brushes = useMaterials("brush", project?.mode);
 
@@ -63,6 +68,13 @@ export default function ObjectPanel({
       </>
     );
   }
+
+  const strokes = elements.filter((el): el is StrokeElement => el.type === "stroke" && !el.erase);
+  const toText = async () => {
+    const [text] = await readHandwriting(strokes).catch(() => []);
+    setUnread(!text);
+    if (text) objects.writingToText(strokes, text, textLook);
+  };
 
   const visibleKeys = keys.filter((key) => isSettingUsed(key, style));
 
@@ -124,6 +136,15 @@ export default function ObjectPanel({
         {forms.length > 0 && (
           <Field label="Cambiar por una forma" group>
             <FormOptions forms={forms} onChoose={objects.convertToForm} />
+          </Field>
+        )}
+
+        {canReadHandwriting && strokes.length === elements.length && (
+          <Field label="Escrito a mano" group>
+            <ActionRow>
+              <Action onClick={() => void toText()}>Pasar a texto</Action>
+            </ActionRow>
+            {unread && <p role="status" className="text-sm text-muted">No se entiende qué pone.</p>}
           </Field>
         )}
 

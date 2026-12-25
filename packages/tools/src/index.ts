@@ -25,7 +25,7 @@ export {
 export { createPixelEditor, createSceneEditor, type LayeredOptions } from "./layered-editors";
 export { strokeStyle } from "./scene/stroke-style";
 export { sceneToSvg } from "./scene/svg";
-export { elementBounds, type SceneDoc, type SceneElement } from "./scene/elements";
+export { elementBounds, type SceneDoc, type SceneElement, type StrokeElement } from "./scene/elements";
 
 // Pixel Art
 export type { PixelCell, PixelObjects } from "./pixel/marks";

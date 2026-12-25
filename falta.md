@@ -56,6 +56,8 @@ Marca con `[x]` lo que se vaya terminando.
 ### Texto
 - [x] Negrita y cursiva.
 - [x] Fuentes propias: subidas o instaladas en el equipo.
+- [x] Pasar a texto lo escrito a mano. Solo en la app de Windows: usa su reconocedor, sin internet.
+- [ ] Pasar a texto en la web, Mac y Linux: el navegador no trae nada para eso, haría falta un modelo aparte.
 - [ ] Alineación y separación entre líneas.
 
 ### Pixel Art

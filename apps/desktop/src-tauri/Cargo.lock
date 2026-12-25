@@ -679,6 +679,8 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-log",
+ "windows",
+ "windows-collections",
 ]
 
 [[package]]

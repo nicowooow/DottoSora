@@ -30,6 +30,8 @@ export type ToolSettings = {
   follow: boolean;
   /** Convertir en círculo, flecha... lo que se dibuja a mano */
   forms: "off" | "ask" | "always";
+  /** Ofrecer pasar a texto lo que parece escrito */
+  writing: "off" | "ask";
   // --- formas ---
   shapeMode: "outline" | "fill" | "both";
   /** Solo con shapeMode "both"; si no, se usa el color activo */
@@ -102,6 +104,7 @@ export const DEFAULTS: ToolSettings = {
   spacing: 0.15,
   follow: false,
   forms: "ask",
+  writing: "ask",
   smoothing: 0.5,
   streamline: 0.5,
   shapeMode: "outline",
@@ -188,7 +191,7 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
 }
 
 const FREEHAND: (keyof ToolSettings)[] = [
-  "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline", "forms",
+  "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline", "forms", "writing",
 ];
 const SHAPE: (keyof ToolSettings)[] = [
   "shapeMode", "fillColor", "gradient", "gradientColor", "gradientAngle", "size", "opacity", "dash",
@@ -211,7 +214,7 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     taper: 0.5,
     streamline: 0.4,
   }),
-  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline", "forms"], {
+  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline", "forms", "writing"], {
     size: 3,
     thinning: 0,
     streamline: 0.6,

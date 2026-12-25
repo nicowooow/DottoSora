@@ -50,6 +50,7 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   spacing: { ...percent("Separación"), min: 0.05, max: 3 } as SettingControl,
   follow: choice("Dirección de la punta", [[false, "Fija"], [true, "Sigue el trazo"]]),
   forms: choice("Reconocer formas", [["off", "No"], ["ask", "Preguntar"], ["always", "Siempre"]]),
+  writing: choice("Al escribir a mano", [["off", "Nada"], ["ask", "Ofrecer pasarlo a texto"]]),
   smoothing: percent("Suavidad del borde"),
   streamline: percent("Estabilizador (quita el temblor)"),
   shapeMode: choice("Pintar", [["outline", "Contorno"], ["fill", "Relleno"], ["both", "Ambos"]]),

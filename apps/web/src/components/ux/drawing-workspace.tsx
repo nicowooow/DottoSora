@@ -36,6 +36,7 @@ import { canReadHandwriting } from "@/drawing/handwriting";
 import FormSuggestionBar from "./form-suggestion-bar";
 import WritingBar from "./writing-bar";
 import Menu from "./menu";
+import SelectionBar from "./selection-bar";
 import SidePanel from "./side-panel";
 import TabletDialog from "./tablet-dialog";
 import ZonePicker from "./zone-picker";
@@ -404,6 +405,18 @@ export default function DrawingWorkspace({
             sheet={sheetSize(project)}
             wholeCells={project.mode === "pixel-art"}
             onPick={(zone) => setFiles({ ...files, zone, picking: false })}
+          />
+        )}
+        {(toolId === "select" || toolId === "lasso") && !files?.picking && (
+          <SelectionBar
+            editor={editor}
+            objects={objects}
+            pixels={pixels}
+            onCopy={copy}
+            onRemove={() => {
+              chosen?.remove();
+              giveBackIfEmpty();
+            }}
           />
         )}
         {layersOpen && (

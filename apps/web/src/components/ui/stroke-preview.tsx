@@ -1,7 +1,7 @@
 // Trazo de muestra con los ajustes actuales de un pincel.
 import { useEffect, useRef } from "react";
 import { createSpeedPressure } from "@dottosora/canvas";
-import { drawScene, type ToolStyle } from "@dottosora/tools";
+import { drawScene, strokeStyle, type ToolStyle } from "@dottosora/tools";
 
 const WIDTH = 440;
 const HEIGHT = 110;
@@ -31,21 +31,13 @@ export default function StrokePreview({ style }: { style: ToolStyle }) {
   useEffect(() => {
     const ctx = canvasRef.current?.getContext("2d");
     if (!ctx) return;
-    const {
-      color, size, opacity, grain, calligraphy,
-      thinning, taper, smoothing, streamline,
-    } = style;
     ctx.clearRect(0, 0, WIDTH, HEIGHT);
     drawScene(ctx, [
       {
         id: "preview",
         type: "stroke",
-        points: gesturePoints(calligraphy),
-        color,
-        size,
-        opacity,
-        grain,
-        feel: { thinning, taper, smoothing, streamline },
+        points: gesturePoints(style.calligraphy),
+        ...strokeStyle(style),
       },
     ]);
   }, [style]);

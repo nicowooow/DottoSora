@@ -28,7 +28,7 @@ export default function ColorPicker({
   const { colors, locked } = projectPalette(project);
 
   return (
-    <div className="fixed left-0 top-1/2 -translate-y-1/2 z-10 pointer-events-none">
+    <div className="fixed left-(--layers) top-1/2 -translate-y-1/2 z-10 pointer-events-none">
       <ColorWheel
         value={value}
         onChange={(hsl) => {

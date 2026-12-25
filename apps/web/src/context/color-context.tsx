@@ -1,15 +1,5 @@
-import {
-  createContext,
-  useContext,
-  useState,
-  type Dispatch,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
-import { loadSettings } from "@/settings/user-settings";
+import { createContext, useContext, type ReactNode } from "react";
 type IColorContext = {
-  colorPage: string;
-  setColorpage: Dispatch<SetStateAction<string>>;
   listColors: IColors[];
 };
 type IColors = {
@@ -20,8 +10,6 @@ type IColors = {
 const ColorContext = createContext<IColorContext | undefined>(undefined);
 
 export const ColorProvider = ({ children }: { children: ReactNode }) => {
-  // Empieza con el color guardado en Ajustes (o el de por defecto)
-  const [colorPage, setColorpage] = useState<string>(() => loadSettings().colorPage);
   const colors: IColors[] = [
     { name: "abism", color: "#050B1A" },
     { name: "night", color: "#0B1630" },
@@ -37,13 +25,7 @@ export const ColorProvider = ({ children }: { children: ReactNode }) => {
 
   // Sin este "return" el Provider no pinta nada (ni los hijos)
   return (
-    <ColorContext.Provider
-      value={{
-        colorPage: colorPage,
-        setColorpage: setColorpage,
-        listColors: colors,
-      }}
-    >
+    <ColorContext.Provider value={{ listColors: colors }}>
       {children}
     </ColorContext.Provider>
   );

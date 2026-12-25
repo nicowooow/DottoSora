@@ -19,7 +19,7 @@ export default function NewProjectForm({
   onBack: () => void;
   onCreate: (project: Project) => void;
 }) {
-  const { listColors, colorPage } = useColor();
+  const { listColors } = useColor();
   // Borrador: se va editando y solo se usa al pulsar "Crear"
   const [draft, setDraft] = useState<Project>(() => createProject(mode));
 
@@ -82,13 +82,13 @@ export default function NewProjectForm({
           />
           <span className="text-xs text-muted">
             {draft.sheet.kind === "normal"
-              ? "Hoja en el centro; solo se pinta dentro. Fuera se ve el color de Ajustes."
-              : "Sin bordes. Pide más al equipo. El fondo se cambia luego con el bote de pintura."}
+              ? "Hoja en el centro; solo se pinta dentro. El color de alrededor se cambia en Ajustes."
+              : "Sin bordes. Pide más al equipo. El fondo se cambia luego en Ajustes."}
           </span>
         </Field>
 
         {/* Fuera de "Más opciones" para que el aviso se vea siempre */}
-        {draft.sheet.kind === "normal" && draft.sheet.color === colorPage && (
+        {draft.sheet.kind === "normal" && draft.sheet.color === draft.sheet.outside && (
           <span className="text-xs text-accent">
             La hoja es del mismo color que el exterior: no se verá su borde.
             Cambia el fondo en "Más opciones".

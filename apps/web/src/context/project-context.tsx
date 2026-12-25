@@ -9,8 +9,8 @@ import {
   type SetStateAction,
 } from "react";
 import { isProject } from "@/project/presets";
-import type { Project } from "@/project/types";
-import { deleteProject, saveProject } from "@/storage/projects-db";
+import type { GuidesShown, Project } from "@/project/types";
+import { saveProject, updateProject } from "@/storage/projects-db";
 import { readLocalStorage } from "@utils/local-storage";
 
 type IProjectContext = {
@@ -24,7 +24,14 @@ type IProjectContext = {
   session: number;
   /** Guarda el proyecto actual en el navegador (también con Ctrl/Cmd + S) */
   save: () => Promise<void>;
-  /** Borra el proyecto actual del navegador y lo cierra */
+  /**
+   * Guarda solo el nombre: lo dibujado sin guardar sigue sin guardar.
+   * Con name, además lo cambia.
+   */
+  saveName: (name?: string) => Promise<void>;
+  /** Pone o quita cuadrícula y regla. Se guarda solo: no cuenta como cambio del dibujo */
+  setGuides: (guides: GuidesShown) => void;
+  /** Manda el proyecto actual a la papelera, tal como está, y lo cierra */
   remove: () => Promise<void>;
   /** Cierra el proyecto (sin borrarlo): al volver a una ruta de dibujo sale el menú */
   close: () => void;
@@ -105,7 +112,11 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     setSaved(next);
     setSession((n) => n + 1);
   };
-  const openProject = (next: Project) => change(next);
+  const openProject = (next: Project) => {
+    change(next);
+    // Para "Abierto recientemente". Si falla no pasa nada: solo es el orden
+    updateProject(next.id, { openedAt: Date.now() }).catch(() => {});
+  };
   const close = () => change(null);
 
   const leave = (action: () => void) => {
@@ -124,11 +135,44 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     setSaved(updated);
   };
 
+  const saveName = async (name = project?.name ?? "") => {
+    if (!project || !name.trim()) return;
+    const next = name === project.name ? project : { ...project, name };
+    if (name === saved?.name && next === project) return;
+    await updateProject(project.id, { name });
+    // Si se dibujó algo mientras tanto, no se pisa: solo cambia el nombre
+    if (next !== project) {
+      setProject((current) =>
+        current === project ? next : current?.id === next.id ? { ...current, name } : current,
+      );
+    }
+    // Si no había más cambios que el nombre, ya está todo guardado
+    const onlyName =
+      saved !== null &&
+      (Object.keys(project) as (keyof Project)[]).every(
+        (key) => key === "name" || project[key] === saved[key],
+      );
+    // Si mientras tanto se guardó o se abrió otro, no se pisa
+    setSaved((current) => {
+      if (current === null || current !== saved) return current;
+      return onlyName ? next : { ...current, name };
+    });
+  };
+
+  const setGuides = (guides: GuidesShown) => {
+    if (!project) return;
+    const next = { ...project, guides };
+    setProject((current) => (current === project ? next : current && { ...current, guides }));
+    setSaved((current) => (current === project ? next : current && { ...current, guides }));
+    updateProject(project.id, { guides }).catch(() => {});
+  };
+
   // "delete" es palabra reservada de JS: no vale como nombre de variable
   const remove = async () => {
     if (!project) return;
-    await deleteProject(project.id); // lo quita de IndexedDB
-    close(); // sin proyecto → vuelve a salir el StartDialog
+    await saveProject(project); // con lo último, por si se restaura
+    await updateProject(project.id, { deletedAt: Date.now() });
+    close(); // sin proyecto → vuelve a salir la galería
   };
 
   // Atajo Ctrl + S (Cmd + S en Mac). preventDefault evita el
@@ -151,6 +195,8 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
         openProject,
         session,
         save,
+        saveName,
+        setGuides,
         remove,
         close,
         leave,

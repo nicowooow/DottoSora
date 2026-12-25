@@ -1,9 +1,10 @@
 // Lo elegido con Seleccionar o Lazo: posición, tamaño, giro, vista, orden y aspecto.
-import { useSyncExternalStore, type ReactNode } from "react";
-import type { Align, Editor, Objects, Order } from "@dottosora/tools";
+import { useSyncExternalStore } from "react";
+import { isSettingUsed, type Align, type Editor, type Objects, type Order } from "@dottosora/tools";
 import { SETTING_CONTROLS } from "@/drawing/setting-controls";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
+import { Action, ActionRow } from "../ui/action";
 import SettingField from "./setting-field";
 
 const ALIGN: { to: Align; label: string }[] = [
@@ -25,13 +26,17 @@ export default function ObjectPanel({
   editor,
   objects,
   keepRatio,
+  onCopy,
+  onPaste,
 }: {
   editor: Editor;
   objects: Objects;
   /** Ajuste "Al escalar" de la herramienta: vale también para ancho y alto */
   keepRatio: boolean;
+  onCopy: () => void;
+  onPaste: () => void;
 }) {
-  const { elements, bounds, locked, hidden, keys, style } = useSyncExternalStore(
+  const { elements, bounds, locked, hidden, units, grouped, convertible, keys, style } = useSyncExternalStore(
     editor.subscribe,
     objects.state,
   );
@@ -45,12 +50,16 @@ export default function ObjectPanel({
         <p className="text-sm text-muted">
           Elige algo del dibujo para ver sus opciones. Con Shift añades más.
         </p>
+        <ActionRow>
+          <Action title="Ctrl+A" onClick={objects.selectAll}>Elegir todo</Action>
+          <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+        </ActionRow>
         {showAll}
       </>
     );
   }
 
-  const visibleKeys = keys.filter((key) => key !== "fillColor" || style.shapeMode === "both");
+  const visibleKeys = keys.filter((key) => isSettingUsed(key, style));
 
   return (
     <>
@@ -58,14 +67,23 @@ export default function ObjectPanel({
         {elements.length === 1 ? "1 elemento" : `${elements.length} elementos`}
         {locked && " · bloqueado"}
       </p>
-      <Row>
+      <ActionRow>
         <Action onClick={() => objects.setLocked(!locked)} active={locked}>
           {locked ? "Desbloquear" : "Bloquear"}
         </Action>
         <Action onClick={objects.hide}>Ocultar</Action>
-        <Action onClick={objects.duplicate}>Duplicar</Action>
-        <Action onClick={objects.remove} disabled={locked}>Eliminar</Action>
-      </Row>
+        <Action title="Ctrl+C" onClick={onCopy}>Copiar</Action>
+        <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+        <Action title="Ctrl+D" onClick={objects.duplicate}>Duplicar</Action>
+        <Action title="Supr" onClick={objects.remove} disabled={locked}>Eliminar</Action>
+        {units > 1 && <Action title="Ctrl+G" onClick={objects.group}>Agrupar</Action>}
+        {grouped && <Action title="Ctrl+Shift+G" onClick={objects.ungroup}>Desagrupar</Action>}
+        {convertible && !locked && (
+          <Action title="Para mover sus puntos con Editar nodos" onClick={objects.convertToCurve}>
+            Convertir en curva
+          </Action>
+        )}
+      </ActionRow>
       {showAll}
 
       {/* Bloqueado: se ve cómo es, pero no se puede cambiar */}
@@ -88,14 +106,14 @@ export default function ObjectPanel({
         </Field>
 
         <Field label="Girar y voltear" group>
-          <Row>
+          <ActionRow>
             <Action onClick={() => objects.rotate(-90)}>−90°</Action>
             <Action onClick={() => objects.rotate(-15)}>−15°</Action>
             <Action onClick={() => objects.rotate(15)}>+15°</Action>
             <Action onClick={() => objects.rotate(90)}>+90°</Action>
             <Action onClick={() => objects.flip("x")}>Voltear ↔</Action>
             <Action onClick={() => objects.flip("y")}>Voltear ↕</Action>
-          </Row>
+          </ActionRow>
         </Field>
 
         <SettingField
@@ -103,11 +121,13 @@ export default function ObjectPanel({
           value={style.opacity}
           onChange={(value) => objects.setStyle({ opacity: Number(value) })}
         />
-        <SettingField
-          control={{ label: "Color", type: "color" }}
-          value={style.color}
-          onChange={(value) => objects.setStyle({ color: String(value) })}
-        />
+        {elements.some((el) => el.type !== "image") && (
+          <SettingField
+            control={{ label: "Color", type: "color" }}
+            value={style.color}
+            onChange={(value) => objects.setStyle({ color: String(value) })}
+          />
+        )}
         {visibleKeys.map((key) => (
           <SettingField
             key={key}
@@ -118,49 +138,28 @@ export default function ObjectPanel({
         ))}
 
         <Field label="Orden" group>
-          <Row>
+          <ActionRow>
             {ORDER.map(({ to, label }) => (
               <Action key={to} onClick={() => objects.order(to)}>{label}</Action>
             ))}
-          </Row>
+          </ActionRow>
         </Field>
         {objects.canAlign() && (
-          <Field label={elements.length > 1 ? "Alinear entre ellos" : "Alinear con la hoja"} group>
-            <Row>
+          <Field label={units > 1 ? "Alinear entre ellos" : "Alinear con la hoja"} group>
+            <ActionRow>
               {ALIGN.map(({ to, label }) => (
                 <Action key={to} onClick={() => objects.align(to)}>{label}</Action>
               ))}
-            </Row>
+              {units > 2 && (
+                <>
+                  <Action onClick={() => objects.distribute("x")}>Repartir ↔</Action>
+                  <Action onClick={() => objects.distribute("y")}>Repartir ↕</Action>
+                </>
+              )}
+            </ActionRow>
           </Field>
         )}
       </fieldset>
     </>
-  );
-}
-
-const Row = ({ children }: { children: ReactNode }) => (
-  <div className="flex flex-wrap gap-2">{children}</div>
-);
-
-function Action({
-  children,
-  active = false,
-  disabled,
-  onClick,
-}: {
-  children: ReactNode;
-  active?: boolean;
-  disabled?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      disabled={disabled}
-      onClick={onClick}
-      className={`dialog-box [--px-corner:3px] [--px-border:2px] clic-btn px-2.5 py-1.5 text-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${active ? "text-ice [--dialog-bg:var(--color-deep)]" : ""}`}
-    >
-      {children}
-    </button>
   );
 }

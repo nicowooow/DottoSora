@@ -1,14 +1,12 @@
 // Ajustes de la herramienta activa. Se construye solo a partir de los que
 // usa cada una (setup.keys) y de cómo se muestra cada ajuste (SETTING_CONTROLS).
-import type { ToolSettings, ToolSetup, ToolStyle } from "@dottosora/tools";
-import { SETTING_CONTROLS, type SettingControl } from "@/drawing/setting-controls";
+import { isSettingUsed, type ToolSettings, type ToolSetup, type ToolStyle } from "@dottosora/tools";
+import { PIXEL_MAX_SIZE, SETTING_CONTROLS, type SettingControl } from "@/drawing/setting-controls";
 import type { ToolId } from "@/drawing/tool-items";
 import StrokePreview from "../ui/stroke-preview";
 import SettingField from "./setting-field";
 
 const button = "dialog-box px-4 py-2 clic-btn cursor-pointer self-start text-sm";
-/** Celdas: más de 16 taparía casi toda la hoja */
-const PIXEL_MAX_SIZE = 16;
 
 export default function ToolPanel({
   toolId,
@@ -31,11 +29,7 @@ export default function ToolPanel({
   }
 
   const { color, ...settings } = style;
-  const keys = setup.keys.filter(
-    (key) =>
-      (key !== "fillColor" || settings.shapeMode === "both") &&
-      (key !== "gap" || settings.fillTarget === "area"),
-  );
+  const keys = setup.keys.filter((key) => isSettingUsed(key, settings));
 
   const controlOf = (key: keyof ToolSettings): SettingControl => {
     const control = SETTING_CONTROLS[key];
@@ -52,7 +46,7 @@ export default function ToolPanel({
 
   return (
     <>
-      {keys.includes("smoothing") && <StrokePreview style={{ ...settings, color }} />}
+      {setup.keys.includes("smoothing") && <StrokePreview style={{ ...settings, color }} />}
 
       {keys.map((key) => (
         <SettingField
@@ -63,6 +57,12 @@ export default function ToolPanel({
         />
       ))}
 
+      {toolId === "nodes" && (
+        <p className="text-sm text-muted">
+          Doble clic en la línea añade un nodo. Doble clic en un nodo lo cambia
+          entre esquina y curva. Supr quita el elegido.
+        </p>
+      )}
       {toolId === "hand" ? (
         <>
           <p className="text-sm text-muted">

@@ -1,16 +1,20 @@
 // Dibuja la "hoja" en el canvas según el proyecto.
 //   Infinito → no hay hoja: el fondo CSS del canvas es el color de la hoja.
-//   Normal   → el fondo CSS es el color de Ajustes (lo de fuera) y la hoja
+//   Normal   → el fondo CSS es el color de alrededor (lo de fuera) y la hoja
 //              se pinta centrada encima, escalada para que quepa en pantalla.
 import type { Rect, Size } from "@dottosora/core";
 import { toPx } from "./presets";
 import type { Project } from "./types";
+import { oldOutsideColor } from "@/settings/old-settings";
+
+/** Color de alrededor de la hoja */
+export const outsideColor = (project: Project) => project.sheet.outside ?? oldOutsideColor();
 
 /** Color del fondo CSS del <canvas> */
-export function canvasBackground(project: Project | null, colorPage: string) {
-  if (!project || project.sheet.kind === "normal") return colorPage;
-  return project.sheet.color === "transparent" ? colorPage : project.sheet.color;
-}
+export const canvasBackground = (project: Project) =>
+  project.sheet.kind === "normal" || project.sheet.color === "transparent"
+    ? outsideColor(project)
+    : project.sheet.color;
 
 /** Tamaño de la hoja en px (o celdas en Pixel Art). null = lienzo infinito */
 export function sheetSize(project: Project) {

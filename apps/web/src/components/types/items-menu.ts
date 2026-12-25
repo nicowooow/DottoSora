@@ -4,4 +4,6 @@ export type ItemsMenu = {
   // sin parámetros: se llama tanto al hacer clic como al pulsar su atajo
   tool: () => void;
   shortcut: string | null;
+  /** Encendido: para los que se activan y desactivan (cuadrícula, regla) */
+  active?: boolean;
 };

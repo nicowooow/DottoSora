@@ -9,6 +9,10 @@ export const MODE_LABELS: Record<Mode, string> = {
 
 /** "abism" del ColorContext */
 export const DEFAULT_SHEET_COLOR = "#050B1A";
+/** "coal": lo de alrededor de la hoja */
+export const DEFAULT_OUTSIDE_COLOR = "#1A1B1F";
+
+const SHEET_COLORS = { color: DEFAULT_SHEET_COLOR, outside: DEFAULT_OUTSIDE_COLOR };
 
 export type SizeTemplate = { name: string; width: number; height: number };
 
@@ -132,7 +136,7 @@ export function createProject(mode: Mode): Project {
       return {
         ...base,
         mode,
-        sheet: { kind: "normal", color: DEFAULT_SHEET_COLOR },
+        sheet: { kind: "normal", ...SHEET_COLORS },
         size: { width: 1920, height: 1080, units: "px", dpi: 300 },
         colorProfile: "srgb",
       };
@@ -140,7 +144,7 @@ export function createProject(mode: Mode): Project {
       return {
         ...base,
         mode,
-        sheet: { kind: "infinite", color: DEFAULT_SHEET_COLOR },
+        sheet: { kind: "infinite", ...SHEET_COLORS },
         size: { width: 1920, height: 1080, units: "px", dpi: 300 },
         grid: "none",
         gridSpacing: 16,
@@ -150,7 +154,7 @@ export function createProject(mode: Mode): Project {
       return {
         ...base,
         mode,
-        sheet: { kind: "normal", color: DEFAULT_SHEET_COLOR },
+        sheet: { kind: "normal", ...SHEET_COLORS },
         width: 32,
         height: 32,
         palette: "free",

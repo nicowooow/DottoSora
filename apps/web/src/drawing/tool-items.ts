@@ -20,6 +20,8 @@ export const TOOL_ITEMS = {
   line: { icon: "minus", title: "Línea", shortcut: "Shift+L" },
   rect: { icon: "square", title: "Rectángulo", shortcut: "R" },
   ellipse: { icon: "circle", title: "Elipse", shortcut: "O" },
+  polygon: { icon: "star", title: "Polígono y estrella", shortcut: "U" },
+  shade: { icon: "sun-moon", title: "Luces y sombras", shortcut: "U" },
   text: { icon: "type", title: "Texto", shortcut: "T" },
 } satisfies Record<string, Omit<ItemsMenu, "tool">>;
 

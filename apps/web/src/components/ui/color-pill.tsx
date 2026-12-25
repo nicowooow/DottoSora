@@ -1,5 +1,4 @@
 import "@styles/color-pill.css";
-import type { Dispatch, SetStateAction } from "react";
 export default function ColorPill({
   name,
   color,
@@ -10,7 +9,7 @@ export default function ColorPill({
   color: string;
   /** Si es el color elegido ahora mismo (viene del contexto) */
   checked: boolean;
-  checkedOption: Dispatch<SetStateAction<string>>;
+  checkedOption: (color: string) => void;
 }) {
   return (
     <label

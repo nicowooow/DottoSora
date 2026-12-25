@@ -1,7 +1,7 @@
 // El <canvas>: pasa el puntero y la rueda al editor y repinta cuando cambia.
-import { useEffect, useRef, type PointerEvent } from "react";
-import type { Editor, TextRequest } from "@dottosora/tools";
-import { useColor } from "@/context/color-context";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { onImageLoad, type Editor, type TextRequest } from "@dottosora/tools";
+import { createGuides } from "@/drawing/guides";
 import { canvasBackground } from "@/project/sheet";
 import type { Project } from "@/project/types";
 
@@ -10,19 +10,22 @@ export default function DrawingSurface({
   editor,
   textRequest,
   onTextDone,
+  grid,
+  ruler,
 }: {
   project: Project;
   editor: Editor;
   /** Texto que se está escribiendo (herramienta Texto) */
   textRequest: TextRequest | null;
   onTextDone: () => void;
+  grid: boolean;
+  ruler: boolean;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const textRef = useRef<HTMLTextAreaElement>(null);
   // Última posición al mover la vista con el botón central (null = no se mueve)
   const panRef = useRef<{ x: number; y: number } | null>(null);
-  // Color de Ajustes (Header): con hoja normal es lo de FUERA de la hoja
-  const { colorPage } = useColor();
+  const [guides] = useState(() => createGuides(project));
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -37,6 +40,9 @@ export default function DrawingSurface({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, canvas.clientWidth, canvas.clientHeight);
       editor.paint(ctx);
+      const size = { width: canvas.clientWidth, height: canvas.clientHeight };
+      if (grid) guides.grid(ctx, editor.view(), size);
+      if (ruler) guides.ruler(ctx, editor.view(), size);
       canvas.style.cursor = panRef.current ? "grabbing" : editor.cursor();
     };
     // Muchos cambios en el mismo fotograma = un solo repintado
@@ -58,6 +64,7 @@ export default function DrawingSurface({
     };
 
     const unsubscribe = editor.subscribe(schedule);
+    const stopImages = onImageLoad(schedule);
     // Una letra que aún no estaba cargada se pinta con otra: se repinta al llegar
     document.fonts.addEventListener("loadingdone", schedule);
     resize();
@@ -65,12 +72,13 @@ export default function DrawingSurface({
     canvas.addEventListener("wheel", wheel, { passive: false });
     return () => {
       unsubscribe();
+      stopImages();
       document.fonts.removeEventListener("loadingdone", schedule);
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       canvas.removeEventListener("wheel", wheel);
     };
-  }, [editor]);
+  }, [editor, guides, grid, ruler]);
 
   const toPointer = (e: globalThis.PointerEvent | PointerEvent) => ({
     x: e.clientX, // el canvas ocupa toda la ventana: no hay que restar nada
@@ -94,9 +102,9 @@ export default function DrawingSurface({
         ref={canvasRef}
         id={`${project.mode}-canvas`}
         className="fixed inset-0 touch-none size-full"
-        // Infinito: el fondo es el color de la hoja · Normal: el color de Ajustes.
+        // Infinito: el fondo es el color de la hoja · Normal: el de alrededor.
         // Va como fondo CSS y no pintado: así la goma lo deja ver.
-        style={{ backgroundColor: canvasBackground(project, colorPage) }}
+        style={{ backgroundColor: canvasBackground(project) }}
         // Botón central: sin esto el navegador activa su desplazamiento automático
         onMouseDown={(e) => {
           if (e.button === 1) e.preventDefault();
@@ -162,6 +170,8 @@ export default function DrawingSurface({
             top: textAt.y,
             color: textRequest.color,
             fontFamily: `${textRequest.font}, monospace`,
+            fontWeight: textRequest.bold ? "bold" : "normal",
+            fontStyle: textRequest.italic ? "italic" : "normal",
             fontSize: textRequest.size * editor.view().scale,
           }}
         />

@@ -2,21 +2,22 @@
 // y cómo encaja la hoja en la pantalla.
 import type { Size } from "@dottosora/core";
 import {
-  createEditor,
-  createObjects,
-  createPixelTools,
-  createSceneTools,
+  createPixelEditor,
+  createSceneEditor,
+  drawLayers,
   drawPixels,
   drawScene,
   type Editor,
+  type Layers,
   type Objects,
-  type Selection,
+  type PixelObjects,
   type TextRequest,
   type ToolStyle,
   type View,
 } from "@dottosora/tools";
 import { drawSheet, fitSheet, sheetSize } from "@/project/sheet";
 import type { Project } from "@/project/types";
+import { allowedColor } from "./allowed-color";
 import {
   toPixelDoc,
   toSceneDoc,
@@ -30,6 +31,8 @@ type Callbacks = {
   onPickColor: (color: string) => void;
   onEditText: (request: TextRequest) => void;
   onToolDone: () => void;
+  /** No se puede dibujar: capa oculta o bloqueada */
+  onBlocked: (reason: string) => void;
 };
 
 /** Px de pantalla por celda al abrir un Pixel Art infinito */
@@ -38,8 +41,13 @@ const PIXEL_INFINITE_SCALE = 16;
 export function createProjectEditor(
   project: Project,
   style: ToolStyle,
-  { onChange, onPickColor, onEditText, onToolDone }: Callbacks,
-): { editor: Editor; objects: Objects | null } {
+  { onChange, onPickColor, onEditText, onToolDone, onBlocked }: Callbacks,
+): {
+  editor: Editor;
+  layers: Layers;
+  objects: Objects | null;
+  pixels: PixelObjects | null;
+} {
   const sheet = sheetSize(project); // null = infinito
 
   const fit = (size: Size): View => {
@@ -71,6 +79,10 @@ export function createProjectEditor(
       ctx.beginPath();
       ctx.rect(rect.x, rect.y, rect.width, rect.height);
       ctx.clip();
+    } else if (background !== "transparent") {
+      // Ya es el fondo CSS, pero las capas que se mezclan necesitan verlo
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, size.width, size.height);
     }
     ctx.translate(view.x, view.y);
     ctx.scale(view.scale, view.scale);
@@ -78,28 +90,39 @@ export function createProjectEditor(
     ctx.restore();
   };
 
-  const common = { style, fit, onPickColor, onEditText, onToolDone };
+  const common = { sheet, style, fit, onPickColor, onEditText, onToolDone, onBlocked };
 
   if (project.mode === "pixel-art") {
-    const editor = createEditor({
-      ...common,
-      doc: toPixelDoc(project),
-      tools: createPixelTools(),
-      draw: (ctx, doc, view, size) =>
-        drawInside(ctx, doc.background, view, size, () => drawPixels(ctx, doc)),
-      onChange: (doc) => onChange((p) => withPixelDoc(p, doc)),
-    });
     // En Pixel Art no hay elementos sueltos, solo celdas
-    return { editor, objects: null };
+    return {
+      objects: null,
+      ...createPixelEditor(
+        {
+          ...common,
+          doc: toPixelDoc(project),
+          draw: (ctx, doc, view, size) =>
+            drawInside(ctx, doc.background, view, size, () =>
+              drawLayers(ctx, doc.layers, drawPixels),
+            ),
+          onChange: (doc) => onChange((p) => withPixelDoc(p, doc)),
+        },
+        (color) => allowedColor(project, color),
+      ),
+    };
   }
-  const selection: Selection = { ids: new Set() };
-  const editor = createEditor({
-    ...common,
-    doc: toSceneDoc(project),
-    tools: createSceneTools(project.mode === "canvas" ? "stroke" : "element", sheet, selection),
-    draw: (ctx, doc, view, size) =>
-      drawInside(ctx, doc.background, view, size, () => drawScene(ctx, doc.elements)),
-    onChange: (doc) => onChange((p) => withSceneDoc(p, doc)),
-  });
-  return { editor, objects: createObjects(editor, selection, sheet) };
+  return {
+    pixels: null,
+    ...createSceneEditor(
+      {
+        ...common,
+        doc: toSceneDoc(project),
+        draw: (ctx, doc, view, size) =>
+          drawInside(ctx, doc.background, view, size, () =>
+            drawLayers(ctx, doc.layers, drawScene),
+          ),
+        onChange: (doc) => onChange((p) => withSceneDoc(p, doc)),
+      },
+      project.mode === "canvas" ? "stroke" : "element",
+    ),
+  };
 }

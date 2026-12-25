@@ -4,18 +4,28 @@ import { TEXT_FONTS, type ToolSettings } from "@dottosora/tools";
 type Value = string | number | boolean;
 
 export type SettingControl = { label: string } & (
-  | { type: "range"; min: number; max: number; unit: "px" | "%" }
+  | { type: "range"; min: number; max: number; unit: "px" | "%" | "°" | "" }
   | { type: "choice"; options: { value: Value; label: string }[] }
   | { type: "color" }
 );
 
 const percent = (label: string): SettingControl => ({ label, type: "range", min: 0, max: 1, unit: "%" });
-const px = (label: string, min: number, max: number): SettingControl => ({ label, type: "range", min, max, unit: "px" });
+const range = (label: string, min: number, max: number, unit: "px" | "°" | ""): SettingControl => ({
+  label,
+  type: "range",
+  min,
+  max,
+  unit,
+});
+const px = (label: string, min: number, max: number) => range(label, min, max, "px");
 const choice = (label: string, options: [Value, string][]): SettingControl => ({
   label,
   type: "choice",
   options: options.map(([value, text]) => ({ value, label: text })),
 });
+
+/** Pixel Art, en celdas: más de 16 taparía casi toda la hoja */
+export const PIXEL_MAX_SIZE = 16;
 
 export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   size: px("Grosor", 1, 100),
@@ -24,15 +34,29 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   taper: percent("Puntas finas"),
   calligraphy: percent("Caligrafía (grueso al bajar)"),
   grain: percent("Textura de lápiz"),
+  brushType: choice("Tipo de pincel", [
+    ["ink", "Tinta"],
+    ["airbrush", "Aerógrafo"],
+    ["watercolor", "Acuarela"],
+    ["chalk", "Tiza"],
+  ]),
   smoothing: percent("Suavidad del borde"),
   streamline: percent("Estabilizador (quita el temblor)"),
   shapeMode: choice("Pintar", [["outline", "Contorno"], ["fill", "Relleno"], ["both", "Ambos"]]),
   fillColor: { label: "Color de relleno", type: "color" },
+  gradient: choice("Degradado", [["none", "No"], ["linear", "Lineal"], ["radial", "Radial"]]),
+  gradientColor: { label: "Segundo color del degradado", type: "color" },
+  gradientAngle: range("Dirección del degradado", 0, 360, "°"),
   dash: choice("Línea", [["solid", "Continua"], ["dashed", "Rayas"], ["dotted", "Puntos"]]),
   round: choice("Puntas y esquinas", [[false, "Rectas"], [true, "Redondas"]]),
   radius: px("Redondeo de esquinas", 0, 200),
+  arrow: choice("Flecha", [["none", "No"], ["end", "Al final"], ["both", "En los dos lados"]]),
+  sides: range("Lados o puntas", 3, 24, ""),
+  starDepth: { ...percent("Estrella (0 = polígono)"), max: 0.9 } as SettingControl,
   fontSize: px("Tamaño de letra", 8, 300),
   font: choice("Letra", TEXT_FONTS.map((f) => [f, f])),
+  bold: choice("Grosor de letra", [[false, "Normal"], [true, "Negrita"]]),
+  italic: choice("Inclinación", [[false, "Recta"], [true, "Cursiva"]]),
   fillTarget: choice("Qué pinta", [
     ["area", "Zona cerrada"],
     ["fill", "Forma o trazo entero"],
@@ -44,8 +68,18 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   contain: choice("Qué elige la zona", [[false, "Lo que toque"], [true, "Solo lo de dentro"]]),
   copy: choice("Al arrastrar", [[false, "Mover"], [true, "Dejar una copia"]]),
   keepRatio: choice("Al escalar", [[true, "Sin deformar"], [false, "Libre"]]),
+  snap: choice("Pegarse a bordes y centros", [[true, "Sí"], [false, "No"]]),
   symmetric: choice("Tiradores de la curva", [[true, "Simétricos"], [false, "Independientes"]]),
   tip: choice("Punta", [["square", "Cuadrada"], ["round", "Redonda"]]),
   mirror: choice("Simetría", [["none", "No"], ["x", "Horizontal"], ["y", "Vertical"], ["both", "Ambas"]]),
+  pattern: choice("Trama", [
+    ["solid", "Lisa"],
+    ["checker", "Ajedrez"],
+    ["dots", "Puntos"],
+    ["lines", "Líneas"],
+  ]),
+  pixelPerfect: choice("Esquinas dobles", [[false, "Dejarlas"], [true, "Quitarlas"]]),
+  shade: choice("Qué hace (Shift = al revés)", [["light", "Aclarar"], ["dark", "Oscurecer"]]),
+  shadeAmount: { ...percent("Intensidad"), min: 0.05, max: 0.5 } as SettingControl,
   returnToPrevious: choice("Después de coger un color", [[false, "Seguir con el cuentagotas"], [true, "Volver a la anterior"]]),
 };

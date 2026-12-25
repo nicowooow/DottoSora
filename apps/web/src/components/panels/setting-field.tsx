@@ -15,7 +15,9 @@ export default function SettingField({
   switch (control.type) {
     case "range": {
       const isPercent = control.unit === "%";
-      const shown = isPercent ? `${Math.round(Number(value) * 100)}%` : `${value} px`;
+      const shown = isPercent
+        ? `${Math.round(Number(value) * 100)}%`
+        : `${value}${control.unit === "px" ? " px" : control.unit}`;
       return (
         <Field label={`${control.label}: ${shown}`}>
           <input
@@ -51,7 +53,7 @@ export default function SettingField({
             type="color"
             value={String(value)}
             onChange={(e) => onChange(e.target.value)}
-            className="h-10 w-full bg-night border-2 border-deep cursor-pointer outline-none focus:border-glow"
+            className="px-color"
           />
         </Field>
       );

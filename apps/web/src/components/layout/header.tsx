@@ -1,4 +1,4 @@
-import type { Editor } from "@dottosora/tools";
+import type { Editor, Layers } from "@dottosora/tools";
 import { useShortcuts } from "@utils/select-shortcut";
 import { navigate } from "@router/router";
 import Menu from "../ux/menu";
@@ -6,37 +6,47 @@ import type { ItemsMenu } from "../types/items-menu";
 import Dialog from "../ux/dialog";
 import { useState } from "react";
 import SettingsPanel from "../panels/settings-panel";
-import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
-import { DEFAULT_SETTINGS, saveSettings } from "@/settings/user-settings";
 
 export default function Header({
   className,
   editor,
+  layers,
+  layersOn,
+  onToggleLayers,
   onToggleToolPanel,
+  gridOn,
+  onToggleGrid,
+  rulerOn,
+  onToggleRuler,
 }: {
   className?: string;
   /** El dibujo abierto: deshacer, rehacer y zoom */
   editor: Editor;
+  layers: Layers;
+  layersOn: boolean;
+  onToggleLayers: () => void;
   /** Abre o cierra el menú lateral con los ajustes de la herramienta */
   onToggleToolPanel: () => void;
+  gridOn: boolean;
+  onToggleGrid: () => void;
+  rulerOn: boolean;
+  onToggleRuler: () => void;
 }) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
 
-  const { colorPage } = useColor();
-  const { close, leave } = useProject();
-  // "guardar" del dialog: guarda las preferencias en el navegador y cierra
-  const saveConfig = () => {
-    saveSettings({ ...DEFAULT_SETTINGS, colorPage });
+  const { close, leave, saveName } = useProject();
+  // Con Esc el foco puede seguir en el nombre: se guarda también al cerrar.
+  // Si falla, sigue como cambio sin guardar y avisará al salir
+  const closeSettings = () => {
     setOpenSetting(false);
+    saveName().catch(() => {});
   };
 
   const undo = () => editor.undo();
   const redo = () => editor.redo();
   const zoomIn = () => editor.zoom(1.25);
   const zoomOut = () => editor.zoom(1 / 1.25);
-  const toggleGrid = () => {};
-  const toggleRuler = () => {};
   const openSettings = () => {
     setOpenSetting(true);
   };
@@ -54,12 +64,26 @@ export default function Header({
     { tool: zoomIn, icon: "zoom-in", title: "Acercar", shortcut: "Mod+=" },
     { tool: zoomOut, icon: "zoom-out", title: "Alejar", shortcut: "Mod+-" },
     {
-      tool: toggleGrid,
+      tool: onToggleLayers,
+      active: layersOn,
+      icon: "layers",
+      title: "Capas",
+      shortcut: "Shift+C",
+    },
+    {
+      tool: onToggleGrid,
+      active: gridOn,
       icon: "grid-3x3",
       title: "Cuadrícula",
       shortcut: "Mod+'",
     },
-    { tool: toggleRuler, icon: "ruler", title: "Regla", shortcut: "Shift+R" },
+    {
+      tool: onToggleRuler,
+      active: rulerOn,
+      icon: "ruler",
+      title: "Regla",
+      shortcut: "Shift+R",
+    },
     {
       tool: onToggleToolPanel,
       icon: "sliders-horizontal",
@@ -83,14 +107,13 @@ export default function Header({
     >
       <Dialog
         open={openSetting}
-        saveAction={saveConfig}
-        onClose={() => setOpenSetting(false)}
+        onClose={closeSettings}
         title="Ajustes"
         className="m-auto bg-transparent text-fg backdrop:bg-abyss/10 w-[min(34rem,calc(100vw-2rem))]"
       >
-        <SettingsPanel onClose={() => setOpenSetting(false)} />
+        <SettingsPanel layers={layers} onClose={closeSettings} />
       </Dialog>
-      <div className="fixed top-2 right-2">
+      <div className="fixed top-[calc(0.5rem+var(--ruler))] right-2">
         <Menu
           items={topActions}
           pathSpray="/svg/actions.svg"

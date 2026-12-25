@@ -1,21 +1,15 @@
-// Contenido del dialog de Ajustes: Proyecto · Apariencia · Preferencias
+// Contenido del dialog de Ajustes: Proyecto · Exportar · Color de fondo
+import type { Layers } from "@dottosora/tools";
 import { useEscape } from "@utils/use-escape";
 import { useState } from "react";
 import ColorPill from "../ui/color-pill";
-import InputFile from "../inputs/input-file";
-import { inputClass } from "../forms/fields";
+import ExportSection from "./export-section";
+import { inputClass, Segmented } from "../forms/fields";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
 import { MODE_LABELS, UNIT_LABELS } from "@/project/presets";
-import { exportImage, fileName } from "@/project/export-image";
+import { outsideColor } from "@/project/sheet";
 import type { Project } from "@/project/types";
-import {
-  DEFAULT_SETTINGS,
-  isSettings,
-  saveSettings,
-  type UserSettings,
-} from "@/settings/user-settings";
-import { downloadFile, readFileJSON } from "@/utils/file";
 import { IconButton } from "../ui/icon-button";
 import { SectionPanel } from "../ui/section-panel";
 
@@ -30,9 +24,15 @@ function describe(project: Project) {
   return `${mode} · Hoja ${width} × ${height} ${UNIT_LABELS[units]}`;
 }
 
-export default function SettingsPanel({ onClose }: { onClose: () => void }) {
-  const { listColors, colorPage, setColorpage } = useColor();
-  const { project, setProject, save, remove, close, leave } = useProject();
+export default function SettingsPanel({
+  layers,
+  onClose,
+}: {
+  layers: Layers;
+  onClose: () => void;
+}) {
+  const { listColors } = useColor();
+  const { project, setProject, save, saveName, remove, close, leave } = useProject();
   // Mensaje de lo último que se hizo ("Guardado", "Error"...)
   const [status, setStatus] = useState<string | null>(null);
   // Eliminar pide 2 clics: el 1º solo arma el botón ("¿Seguro?")
@@ -40,7 +40,16 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
 
   const time = () =>
     new Date().toLocaleTimeString("es", { timeStyle: "short" });
-  const settings: UserSettings = { ...DEFAULT_SETTINGS, colorPage };
+
+  // ---------- Fondo ----------
+  /** Con hoja normal hay dos colores; un lienzo infinito es todo hoja */
+  const [target, setTarget] = useState<"sheet" | "outside">("sheet");
+  const isOutside = project?.sheet.kind === "normal" && target === "outside";
+  const background = project ? (isOutside ? outsideColor(project) : project.sheet.color) : "";
+  const changeBackground = (color: string) => {
+    if (!isOutside) return layers.setBackground(color);
+    setProject((p) => p && { ...p, sheet: { ...p.sheet, outside: color } });
+  };
 
   // ---------- Proyecto ----------
   const saveProject = async () => {
@@ -61,69 +70,26 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
   );
 
   const deleteProject = async () => {
-    // 1er clic: pide confirmación (borrar no se puede deshacer)
+    // 1er clic: pide confirmación, porque también cierra el dibujo
     if (!confirmDelete) {
       setConfirmDelete(true);
-      setStatus("Pulsa otra vez para eliminar el dibujo del navegador.");
+      setStatus("Pulsa otra vez para mandar el dibujo a la papelera.");
       return;
     }
     try {
       await remove();
       setConfirmDelete(false);
       setStatus(null);
-      onClose(); // cierra Ajustes; detrás sale el diálogo de inicio
+      onClose(); // cierra Ajustes; detrás sale la galería
     } catch {
       setStatus("No se pudo eliminar el dibujo.");
     }
   };
 
-  const downloadImage = async () => {
-    if (!project) return;
-    try {
-      await downloadFile(
-        await exportImage(project),
-        `${fileName(project)}.png`,
-        "image/png",
-      );
-    } catch {
-      setStatus("No se pudo exportar la imagen.");
-    }
-  };
-
-  const downloadProject = () => {
-    if (!project) return;
-    void downloadFile(
-      JSON.stringify(project, null, 2),
-      `${fileName(project)}.json`,
-      "application/json",
-    );
-  };
-
-  // Sin proyecto, el StartDialog vuelve a salir (Crear nuevo / Abrir guardado)
+  // Sin proyecto vuelve a salir la galería
   const openOther = () => {
     onClose();
     leave(close); // avisa si hay cambios sin guardar
-  };
-
-  // ---------- Preferencias ----------
-  const applySettings = (s: UserSettings) => setColorpage(s.colorPage);
-
-  const importSettings = async (files: File[]) => {
-    try {
-      const data = await readFileJSON(files[0]);
-      if (!isSettings(data)) throw new Error();
-      applySettings(data);
-      saveSettings(data);
-      setStatus(`Ajustes cargados del equipo · ${time()}`);
-    } catch {
-      setStatus("Ese archivo no son ajustes de DottoSora.");
-    }
-  };
-
-  const resetSettings = () => {
-    applySettings(DEFAULT_SETTINGS);
-    saveSettings(DEFAULT_SETTINGS);
-    setStatus("Ajustes restablecidos.");
   };
 
   return (
@@ -136,6 +102,9 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
               type="text"
               value={project.name}
               onChange={(e) => setProject({ ...project, name: e.target.value })}
+              onBlur={() =>
+                saveName().catch(() => setStatus("No se pudo guardar el nombre."))
+              }
               className={inputClass}
             />
           </label>
@@ -152,12 +121,6 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
             >
               {confirmDelete ? "¿Seguro? Pulsa otra vez" : "Eliminar"}
             </IconButton>
-            <IconButton icon="download" onClick={downloadImage}>
-              Imagen .png
-            </IconButton>
-            <IconButton icon="download" onClick={downloadProject}>
-              Proyecto .json
-            </IconButton>
             <IconButton icon="folder-open" onClick={openOther}>
               Nuevo / abrir otro
             </IconButton>
@@ -168,56 +131,34 @@ export default function SettingsPanel({ onClose }: { onClose: () => void }) {
           </p>
         </SectionPanel>
       )}
+      {project && <ExportSection project={project} onError={setStatus} />}
 
-      <SectionPanel title="Color de fondo">
-        <p className="text-xs text-muted">
-          {project?.sheet.kind === "infinite"
-            ? "Este lienzo es infinito: su fondo se cambia con el bote de pintura. Este color se usa en los dibujos con hoja."
-            : "Lo que se ve alrededor de la hoja."}
-        </p>
-        <div className="grid grid-cols-5">
-          {listColors.map((color) => (
-            <ColorPill
-              checked={colorPage === color.color}
-              checkedOption={setColorpage}
-              color={color.color}
-              name={color.name}
-              key={color.name}
+      {project && (
+        <SectionPanel title="Color de fondo">
+          {project.sheet.kind === "normal" && (
+            <Segmented
+              value={target}
+              options={[
+                { value: "sheet", label: "La hoja" },
+                { value: "outside", label: "Alrededor" },
+              ]}
+              onChange={setTarget}
             />
-          ))}
-        </div>
-      </SectionPanel>
-
-      <SectionPanel title="Preferencias">
-        <p className="text-xs text-muted">
-          «guardar» las deja en este navegador. Para llevarlas a otro equipo,
-          expórtalas.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <IconButton
-            icon="download"
-            onClick={() =>
-              void downloadFile(
-                JSON.stringify(settings, null, 2),
-                "dottosora-ajustes.json",
-                "application/json",
-              )
-            }
-          >
-            Exportar ajustes
-          </IconButton>
-          <InputFile
-            label="Importar ajustes"
-            accept=".json,application/json"
-            icon="folder-open"
-            onFiles={importSettings}
-            className="[--px-corner:3px] [--px-border:2px] px-3.5 py-2 gap-2"
-          />
-          <IconButton icon="x" onClick={resetSettings}>
-            Restablecer
-          </IconButton>
-        </div>
-      </SectionPanel>
+          )}
+          <p className="text-xs text-muted">Solo cambia en este dibujo.</p>
+          <div className="grid grid-cols-5">
+            {listColors.map(({ name, color }) => (
+              <ColorPill
+                checked={background.toLowerCase() === color.toLowerCase()}
+                checkedOption={changeBackground}
+                color={color}
+                name={name}
+                key={name}
+              />
+            ))}
+          </div>
+        </SectionPanel>
+      )}
 
       {status && (
         <p role="status" className="text-sm text-ice">

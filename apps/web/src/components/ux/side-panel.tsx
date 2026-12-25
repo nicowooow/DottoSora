@@ -15,7 +15,7 @@ export default function SidePanel({
     // panel deja pasar el puntero al lienzo
     <aside
       aria-label={title}
-      className="fixed right-2 top-16 bottom-18 z-10 w-[min(20rem,calc(100vw-1rem))] pointer-events-none"
+      className="fixed right-2 top-[calc(4rem+var(--ruler))] bottom-18 z-10 w-[min(20rem,calc(100vw-1rem))] pointer-events-none"
     >
       <div className="dialog-box flex flex-col gap-3 p-4 max-h-full pointer-events-auto text-fg">
         <div className="flex items-center justify-between gap-2">

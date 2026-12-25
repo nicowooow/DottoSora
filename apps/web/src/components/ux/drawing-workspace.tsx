@@ -1,15 +1,25 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { TextRequest, ToolSettings } from "@dottosora/tools";
 import Header from "@components/layout/header";
 import ColorPicker from "@components/inputs/color-picker/color-picker";
+import LayersPanel from "@components/panels/layers-panel";
 import ObjectPanel from "@components/panels/object-panel";
+import PixelPanel from "@components/panels/pixel-panel";
 import ToolPanel from "@components/panels/tool-panel";
 import { useProject } from "@/context/project-context";
 import { allowedColor } from "@/drawing/allowed-color";
+import {
+  forgetSystemCopy, getClip, isOwnCopy, readSystem, readTransfer, setClip, type External,
+} from "@/drawing/clipboard";
+import { imageToCells, readImage, textToCells } from "@/drawing/external-content";
 import { createProjectEditor } from "@/drawing/create-project-editor";
+import { RULER_SIZE, startsWithGrid } from "@/drawing/guides";
 import { loadToolSettings, saveToolSettings, toolSetups } from "@/settings/tool-settings";
+import { PIXEL_MAX_SIZE } from "@/drawing/setting-controls";
 import { TOOL_ITEMS, type ToolId } from "@/drawing/tool-items";
+import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
+import { sheetSize } from "@/project/sheet";
 import type { Project } from "@/project/types";
 import { isTyping, useShortcuts } from "@utils/select-shortcut";
 import { useEscape } from "@utils/use-escape";
@@ -18,6 +28,19 @@ import Menu from "./menu";
 import SidePanel from "./side-panel";
 
 const DEFAULT_COLOR = "#5FE6F0";
+/** Lo que se ve el aviso de "Grosor: 12", en ms */
+const NOTICE_MS = 1200;
+
+const LAYERS_KEY = "dottosora:layers-panel";
+/** Abierto, salvo que se cerrara o la pantalla sea estrecha */
+const startsWithLayers = () => {
+  try {
+    const saved = readLocalStorage(LAYERS_KEY);
+    return saved ? saved === "open" : window.innerWidth >= 900;
+  } catch {
+    return true; // localStorage bloqueado
+  }
+};
 
 export default function DrawingWorkspace({
   project,
@@ -28,7 +51,7 @@ export default function DrawingWorkspace({
   toolIds: ToolId[];
   onOpenMenu: () => void;
 }) {
-  const { setProject } = useProject();
+  const { setProject, setGuides } = useProject();
   // La anterior se recuerda para que el cuentagotas pueda volver a ella
   const [tool, setTool] = useState<{
     current: ToolId | null;
@@ -51,6 +74,16 @@ export default function DrawingWorkspace({
   const activeId = toolId ?? "pencil";
   const style = { ...setups[activeId]?.initial, ...settings[activeId], color };
 
+  const { grid, ruler } = project.guides ?? { grid: startsWithGrid(project), ruler: false };
+  const [layersOpen, setLayersOpen] = useState(startsWithLayers);
+  const toggleLayers = () => {
+    setLayersOpen(!layersOpen);
+    try {
+      saveLocalStorage(LAYERS_KEY, layersOpen ? "closed" : "open");
+    } catch {
+      // localStorage bloqueado: vale hasta recargar
+    }
+  };
   const [colorOpen, setColorOpen] = useState(false);
   const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
 
@@ -62,12 +95,22 @@ export default function DrawingWorkspace({
     saveToolSettings(project.mode, all);
   };
 
+  const [notice, setNotice] = useState<string | null>(null);
+  const noticeTimer = useRef(0);
+  const notify = (text: string) => {
+    setNotice(text);
+    clearTimeout(noticeTimer.current);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
+  };
+  useEffect(() => () => clearTimeout(noticeTimer.current), []);
+
   // Uno por dibujo: DrawingPage monta este componente de nuevo al abrir otro
-  const [{ editor, objects }] = useState(() =>
+  const [{ editor, layers, objects, pixels }] = useState(() =>
     createProjectEditor(project, style, {
       onChange: (update) => setProject((p) => p && update(p)),
       onPickColor: setColor,
       onEditText: setTextRequest,
+      onBlocked: notify,
       onToolDone: () =>
         setTool((t) =>
           t.previous ? { current: t.previous, previous: t.current } : t,
@@ -82,7 +125,111 @@ export default function DrawingWorkspace({
     ...TOOL_ITEMS[id],
     tool: () => (id === "color" ? setColorOpen((open) => !open) : setToolId(id)),
   }));
-  useShortcuts(items);
+
+  // Grosor (o tamaño de letra) sin abrir los ajustes. A saltos: de 40 a 41 no se nota
+  const changeSize = (direction: 1 | -1) => {
+    if (!toolId) return;
+    const key = toolId === "text" ? "fontSize" : "size";
+    if (!setups[toolId]?.keys.includes(key)) return;
+    const max = project.mode === "pixel-art" ? PIXEL_MAX_SIZE : key === "size" ? 100 : 300;
+    const min = key === "size" ? 1 : 8;
+    const step = Math.max(1, Math.round(style[key] * 0.1));
+    const next = Math.min(max, Math.max(min, style[key] + direction * step));
+    changeSettings(toolId, { ...settings[toolId], [key]: next });
+    notify(`${key === "size" ? "Grosor" : "Letra"}: ${next}`);
+  };
+
+  // ---------- Copiar y pegar ----------
+  const chosen = objects ?? pixels;
+  /** Lo pegado queda elegido: hace falta tener Seleccionar */
+  const switchToSelect = () => {
+    if (toolId === "select" || toolId === "lasso") return;
+    editor.setTool("select"); // ya, y no en el efecto: al cambiar se suelta lo elegido
+    setToolId("select");
+  };
+  const copy = () => {
+    const next = chosen?.copy();
+    if (!next) return false;
+    setClip(next);
+    notify("Copiado");
+    return true;
+  };
+  const cut = () => {
+    if (copy()) chosen?.remove();
+  };
+  /** content = lo que tiene el portapapeles del sistema */
+  const paste = async (content: External | null) => {
+    const reason = layers.blocked();
+    if (reason) return notify(reason);
+    const clip = getClip();
+    // Lo copiado aquí se pega tal cual (editable), no como foto
+    if (clip && (!content || (await isOwnCopy(content)))) {
+      switchToSelect();
+      if (chosen?.paste(clip)) return;
+    }
+    if (!content) {
+      return notify(clip ? "Lo copiado es de otro tipo de dibujo" : "No hay nada que se pueda pegar");
+    }
+    try {
+      if (objects) {
+        const image = content.kind === "image" ? await readImage(content.blob) : null;
+        switchToSelect();
+        if (image) objects.addImage(image);
+        else if (content.kind === "text") {
+          objects.addText(content.text, { ...setups.text!.initial, ...settings.text, color });
+        }
+      } else if (pixels) {
+        const cells = content.kind === "image"
+          ? await imageToCells(content.blob, sheetSize(project))
+          : await textToCells(content.text, color);
+        switchToSelect();
+        pixels.paste({ kind: "pixels", cells });
+      }
+    } catch {
+      notify("Esa imagen no se puede leer");
+    }
+  };
+  /** Con el botón no llega el evento "paste": hay que pedir permiso para leer */
+  const pasteFromButton = async () => paste(await readSystem());
+
+  // Ctrl+V. Con el evento, y no como atajo, el navegador da lo copiado sin pedir permiso
+  useEffect(() => {
+    const isBusy = (e: Event) => isTyping(e.target) || document.querySelector("dialog[open]");
+    const onPaste = (e: ClipboardEvent) => {
+      if (isBusy(e) || !e.clipboardData) return;
+      e.preventDefault();
+      void paste(readTransfer(e.clipboardData));
+    };
+    window.addEventListener("paste", onPaste);
+    // Copiar un texto de un campo también cambia el portapapeles
+    window.addEventListener("copy", forgetSystemCopy);
+    window.addEventListener("blur", forgetSystemCopy);
+    return () => {
+      window.removeEventListener("paste", onPaste);
+      window.removeEventListener("copy", forgetSystemCopy);
+      window.removeEventListener("blur", forgetSystemCopy);
+    };
+  });
+  const selectAll = () => {
+    switchToSelect();
+    chosen?.selectAll();
+  };
+
+  useShortcuts([
+    ...items,
+    ...(
+      [
+        ["=", "Más grosor", () => changeSize(1)],
+        ["-", "Menos grosor", () => changeSize(-1)],
+        ["Mod+A", "Elegir todo", selectAll],
+        ["Mod+C", "Copiar", copy],
+        ["Mod+X", "Cortar", cut],
+        ["Mod+D", "Duplicar", () => chosen?.duplicate()],
+        ["Mod+G", "Agrupar", () => objects?.group()],
+        ["Mod+Shift+G", "Desagrupar", () => objects?.ungroup()],
+      ] as const
+    ).map(([shortcut, title, tool]) => ({ shortcut, title, tool, icon: "" })),
+  ]);
 
   // Supr, Enter... son de la herramienta activa (borrar selección, acabar curva)
   useEffect(() => {
@@ -107,11 +254,28 @@ export default function DrawingWorkspace({
   });
 
   return (
-    <>
+    // --ruler: lo que bajan los botones de arriba para no quedar sobre la regla
+    // --layers: lo que ocupa el panel de capas a la izquierda
+    <div
+      className="contents"
+      style={
+        {
+          "--ruler": `${ruler ? RULER_SIZE : 0}px`,
+          "--layers": layersOpen ? "calc(15.5rem + var(--ruler))" : "0px",
+        } as CSSProperties
+      }
+    >
       <Header
         className="opacity-40 hover:opacity-100 "
         editor={editor}
+        layers={layers}
+        layersOn={layersOpen}
+        onToggleLayers={toggleLayers}
         onToggleToolPanel={() => setPanelOpen((open) => !open)}
+        gridOn={grid}
+        onToggleGrid={() => setGuides({ grid: !grid, ruler })}
+        rulerOn={ruler}
+        onToggleRuler={() => setGuides({ grid, ruler: !ruler })}
       />
       <main>
         <DrawingSurface
@@ -119,7 +283,10 @@ export default function DrawingWorkspace({
           editor={editor}
           textRequest={textRequest}
           onTextDone={() => setTextRequest(null)}
+          grid={grid}
+          ruler={ruler}
         />
+        {layersOpen && <LayersPanel editor={editor} layers={layers} onClose={toggleLayers} />}
         {colorOpen && (
           <ColorPicker
             project={project}
@@ -133,7 +300,22 @@ export default function DrawingWorkspace({
             onClose={() => setPanelOpen(false)}
           >
             {objects && (toolId === "select" || toolId === "lasso") && (
-              <ObjectPanel editor={editor} objects={objects} keepRatio={style.keepRatio} />
+              <ObjectPanel
+                editor={editor}
+                objects={objects}
+                keepRatio={style.keepRatio}
+                onCopy={copy}
+                onPaste={() => void pasteFromButton()}
+              />
+            )}
+            {pixels && (toolId === "select" || toolId === "lasso") && (
+              <PixelPanel
+                editor={editor}
+                pixels={pixels}
+                color={color}
+                onCopy={copy}
+                onPaste={() => void pasteFromButton()}
+              />
             )}
             <ToolPanel
               toolId={toolId}
@@ -145,6 +327,14 @@ export default function DrawingWorkspace({
             />
           </SidePanel>
         )}
+        {notice && (
+          <p
+            role="status"
+            className="dialog-box [--px-corner:3px] [--px-border:2px] fixed! bottom-20 left-1/2 -translate-x-1/2 z-10 px-3 py-1.5 text-sm text-ice pointer-events-none"
+          >
+            {notice}
+          </p>
+        )}
         <Menu
           items={items}
           currentOption={toolId ? TOOL_ITEMS[toolId].title : ""}
@@ -153,6 +343,6 @@ export default function DrawingWorkspace({
           className="fixed bottom-2 left-1/2 -translate-x-1/2 gap-3 text-ice flex flex-row opacity-40 hover:opacity-100 "
         />
       </main>
-    </>
+    </div>
   );
 }

@@ -2,8 +2,10 @@
 // no está aquí porque mira todas (layered-editors.ts).
 import type { Color } from "@dottosora/core";
 import { createHandTool } from "../shared/hand";
+import { drawCellsEdge, withEraserRing } from "../shared/eraser-ring";
 import type { Tool } from "../tool";
-import type { PixelDoc } from "./doc";
+import { brushCells } from "./brush";
+import { cellAt, type PixelDoc } from "./doc";
 import { createPixelFillTool } from "./fill";
 import { createPixelFreehandTool } from "./freehand";
 import type { Marks } from "./marks";
@@ -21,7 +23,8 @@ export function createPixelTools(
     lasso: createPixelSelectionTool("lasso", marks),
     hand: createHandTool(),
     pencil: createPixelFreehandTool("pencil"),
-    eraser: createPixelFreehandTool("eraser"),
+    eraser: withEraserRing(createPixelFreehandTool("eraser"), (ctx, scale, at, host) =>
+      drawCellsEdge(ctx, scale, brushCells([cellAt(at.point)], host.style(), host.doc()))),
     shade: createShadeTool(limit),
     fill: createPixelFillTool(),
     line: createPixelShapeTool("line"),

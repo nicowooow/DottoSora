@@ -1,5 +1,5 @@
 // Lo que el panel de Seleccionar puede ver y hacer con los elementos elegidos.
-import { unionRects, type Rect, type Size } from "@dottosora/core";
+import { unionRects, type Color, type Rect, type Size } from "@dottosora/core";
 import type { Clip } from "../clip";
 import type { Form, FormKind } from "@dottosora/vector";
 import type { DocEditor } from "../editor";
@@ -171,6 +171,16 @@ export function createObjects(
 
     setStyle(next: Partial<ToolStyle>) {
       change((el) => withStyle(el, next), { group: Object.keys(next).join() });
+    },
+
+    /** Color de lo elegido. null = nada elegido que tenga color y se pueda cambiar */
+    color(): Color | null {
+      const el = state().elements.find((el) => el.type !== "image" && !el.locked);
+      return el ? styleOf(el).color : null;
+    },
+    /** A todo lo elegido; las fotos no tienen color y se quedan igual */
+    setColor(color: Color) {
+      change((el) => (el.type === "image" ? el : withStyle(el, { color })), { group: "color" });
     },
 
     setLocked(locked: boolean) {

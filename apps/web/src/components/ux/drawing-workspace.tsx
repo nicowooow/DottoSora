@@ -1,9 +1,9 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Rect } from "@dottosora/core";
-import type { Clip, FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
+import type { Clip, EditorPointer, FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
 import Header from "@components/layout/header";
-import ColorPicker from "@components/inputs/color-picker/color-picker";
+import DrawingColorPicker from "@components/inputs/color-picker/drawing-color-picker";
 import ExportPanel from "@components/panels/export-panel";
 import ImportPanel, { type ImageImport } from "@components/panels/import-panel";
 import LayersPanel from "@components/panels/layers-panel";
@@ -56,6 +56,8 @@ const startsWithLayers = () => {
   }
 };
 
+type ActiveTool = { current: ToolId | null; previous: ToolId | null };
+
 export default function DrawingWorkspace({
   project,
   toolIds,
@@ -67,13 +69,13 @@ export default function DrawingWorkspace({
 }) {
   const { setProject, setGuides } = useProject();
   // La anterior se recuerda para que el cuentagotas pueda volver a ella
-  const [tool, setTool] = useState<{
-    current: ToolId | null;
-    previous: ToolId | null;
-  }>({ current: "pencil", previous: null });
+  const [tool, setTool] = useState<ActiveTool>({ current: "pencil", previous: null });
+  // La que se usaba al elegir algo con el botón derecho: se vuelve a ella al soltarlo
+  const [lender, setLender] = useState<ActiveTool | null>(null);
   const toolId = tool.current;
   const [panelOpen, setPanelOpen] = useState(false);
   const setToolId = (id: ToolId | null) => {
+    setLender(null); // elegida a propósito: se queda
     if (id === toolId) return;
     setPanelOpen(false); // eran los ajustes de la que se deja
     setTool({ current: id, previous: toolId });
@@ -85,8 +87,8 @@ export default function DrawingWorkspace({
   const [settings, setSettings] = useState(() => loadToolSettings(project.mode));
   // Sobre los iniciales: si se añade un ajuste con la página abierta (al
   // desarrollar), los que hay en memoria no lo tienen
-  const activeId = toolId ?? "pencil";
-  const style = { ...setups[activeId]?.initial, ...settings[activeId], color };
+  const styleFor = (id: ToolId) => ({ ...setups[id]?.initial, ...settings[id], color });
+  const style = styleFor(toolId ?? "pencil");
 
   const { grid, ruler } = project.guides ?? { grid: true, ruler: true };
   const [layersOpen, setLayersOpen] = useState(startsWithLayers);
@@ -170,6 +172,28 @@ export default function DrawingWorkspace({
 
   // ---------- Copiar y pegar ----------
   const chosen = objects ?? pixels;
+  // ---------- Seleccionar con el botón derecho ----------
+  /** Al editor ya, y no en el efecto: la pulsación que viene detrás es para ella */
+  const switchNow = (next: ActiveTool) => {
+    editor.setTool(next.current);
+    editor.setStyle(styleFor(next.current ?? "pencil"));
+    setTool(next);
+  };
+  const giveBack = () => {
+    if (lender) switchNow(lender);
+    setLender(null);
+  };
+  const onPress = (e: EditorPointer, right: boolean) => {
+    if (right) {
+      if (toolId === "select" || toolId === "lasso") return;
+      setLender(tool);
+      switchNow({ current: "select", previous: toolId });
+    } else if (!e.shift && !editor.holds(e)) giveBack(); // fuera de lo elegido: a seguir dibujando
+  };
+  const giveBackIfEmpty = () => {
+    if (!(objects ? objects.state().bounds : pixels?.bounds())) giveBack();
+  };
+
   /** Lo pegado queda elegido: hace falta tener Seleccionar */
   const switchToSelect = () => {
     if (toolId === "select" || toolId === "lasso") return;
@@ -290,7 +314,7 @@ export default function DrawingWorkspace({
     if (files?.picking) return setFiles({ ...files, picking: false });
     if (colorOpen) return setColorOpen(false);
     if (panelOpen) return setPanelOpen(false);
-    if (editor.cancel()) return;
+    if (editor.cancel()) return giveBackIfEmpty();
     if (toolId) setToolId(null);
     else onOpenMenu();
   });
@@ -353,6 +377,8 @@ export default function DrawingWorkspace({
           editor={editor}
           textRequest={textRequest}
           onTextDone={() => setTextRequest(null)}
+          onPress={onPress}
+          onRelease={giveBackIfEmpty}
           grid={grid}
           ruler={ruler}
         />
@@ -373,8 +399,10 @@ export default function DrawingWorkspace({
           />
         )}
         {colorOpen && (
-          <ColorPicker
+          <DrawingColorPicker
             project={project}
+            editor={editor}
+            chosen={chosen}
             color={color}
             onChange={setColor}
           />

@@ -36,8 +36,7 @@ export function createSpeedPressure(
   let down = 0; // 1 = bajando, -1 = subiendo
   let pressure = pressureFromSpeed(speed);
 
-  /** penPressure: la de un lápiz de verdad; sin ella se usa la velocidad */
-  return (nextX: number, nextY: number, nextTime: number, penPressure?: number) => {
+  return (nextX: number, nextY: number, nextTime: number) => {
     const elapsed = nextTime - last.time;
     // Dos puntos en el mismo instante: su distancia cuenta en el siguiente
     if (elapsed > 0) {
@@ -46,7 +45,7 @@ export function createSpeedPressure(
       speed += (distance / elapsed - speed) * blend;
       if (distance > 0) down += ((nextY - last.y) / distance - down) * blend;
       const target =
-        (penPressure ?? pressureFromSpeed(speed)) * (1 - calligraphy) +
+        pressureFromSpeed(speed) * (1 - calligraphy) +
         (0.5 + down / 2) * calligraphy;
       const limit = distance * MAX_CHANGE_PER_PX;
       const change = target - pressure;

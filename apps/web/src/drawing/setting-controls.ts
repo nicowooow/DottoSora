@@ -36,8 +36,9 @@ export const SETTING_CONTROLS: Record<keyof ToolSettings, SettingControl> = {
   size: px("Grosor", 1, 100),
   opacity: { ...percent("Opacidad"), min: 0.05 } as SettingControl,
   thinning: percent("Variación de grosor"),
+  pressure: percent("Presión del lápiz"),
   taper: percent("Puntas finas"),
-  calligraphy: percent("Caligrafía (grueso al bajar)"),
+  calligraphy: percent("Caligrafía con ratón (grueso al bajar)"),
   grain: percent("Textura de lápiz"),
   brushType: choice("Tipo de pincel", [
     ["ink", "Tinta"],

@@ -2,9 +2,10 @@
 // cuentagotas no está aquí porque mira todas (layered-editors.ts).
 import type { Size } from "@dottosora/core";
 import { createHandTool } from "../shared/hand";
+import { drawRing, withEraserRing } from "../shared/eraser-ring";
 import type { Tool } from "../tool";
 import { createBezierTool } from "./bezier";
-import { createElementEraserTool } from "./element-eraser";
+import { createElementEraserTool, eraserReach } from "./element-eraser";
 import type { SceneDoc } from "./elements";
 import { createFillTool } from "./fill";
 import { createFreehandTool } from "./freehand";
@@ -36,7 +37,11 @@ export function createSceneTools(
     brush: createFreehandTool(sheet, { forms }),
     highlighter: createFreehandTool(sheet, { forms }),
     eraser:
-      eraser === "stroke" ? createFreehandTool(sheet, { erase: true }) : createElementEraserTool(),
+      eraser === "stroke"
+        ? withEraserRing(createFreehandTool(sheet, { erase: true }), (ctx, scale, at, host) =>
+            drawRing(ctx, scale, at, host.style().size / 2))
+        : withEraserRing(createElementEraserTool(), (ctx, scale, at, host) =>
+            drawRing(ctx, scale, at, eraserReach(host.style().size, scale))),
     fill: createFillTool(sheet, seen),
     line: createShapeTool("line"),
     rect: createShapeTool("rect"),

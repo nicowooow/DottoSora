@@ -11,7 +11,7 @@ export {
 export type { Clip, Clipboard } from "./clip";
 export type { Align, Objects, ObjectsState } from "./scene/objects";
 export type { Order } from "./scene/transform";
-export type { Editor, EditorOptions, View } from "./editor";
+export type { Editor, EditorPointer, EditorOptions, View } from "./editor";
 
 // Canvas y Vectorial
 export { drawScene } from "./scene/draw";

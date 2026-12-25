@@ -207,6 +207,10 @@ export function createSelectionTool(
       guides = [];
       host.redraw();
     },
+    holds(e, host) {
+      const bounds = boundsIn(host.doc());
+      return bounds !== null && (inRect(e.point, bounds) || gripAt(e, host.doc()) !== null);
+    },
     key(key, host, shift) {
       const doc = host.doc();
       if (selection.ids.size === 0 || allLocked(doc)) return false;

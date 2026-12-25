@@ -13,6 +13,8 @@ export type ToolSettings = {
   opacity: number;
   // --- mano alzada (0–1) ---
   thinning: number;
+  /** Cuánto cambia el grosor con la presión de un lápiz de verdad. Gana el mayor de este y thinning */
+  pressure: number;
   /** Puntas finas al empezar y terminar */
   taper: number;
   smoothing: number;
@@ -96,6 +98,7 @@ export const DEFAULTS: ToolSettings = {
   size: 4,
   opacity: 1,
   thinning: 0.5,
+  pressure: 0,
   taper: 0,
   calligraphy: 0,
   grain: 0,
@@ -199,7 +202,7 @@ const SHAPE: (keyof ToolSettings)[] = [
 
 /**
  * Canvas y Vectorial. Los pinceles son la misma herramienta con otro carácter:
- *   lápiz = textura de grafito · bolígrafo = línea pareja y limpia
+ *   lápiz = textura de grafito · bolígrafo = línea limpia, pareja con ratón
  *   pincel = caligráfico · resaltador = ancho y transparente
  */
 export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSetup> => ({
@@ -214,9 +217,10 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
     taper: 0.5,
     streamline: 0.4,
   }),
-  pen: setup(["size", "opacity", "mirror", "smoothing", "streamline", "forms", "writing"], {
+  pen: setup(["size", "opacity", "mirror", "pressure", "smoothing", "streamline", "forms", "writing"], {
     size: 3,
     thinning: 0,
+    pressure: 0.6,
     streamline: 0.6,
   }),
   brush: setup(["brushType", "stamp", "spacing", "follow", "calligraphy", ...FREEHAND], {

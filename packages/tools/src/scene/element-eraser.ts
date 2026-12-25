@@ -4,6 +4,9 @@ import { distance, type Point } from "@dottosora/core";
 import type { Tool, ToolHost, ToolPointer } from "../tool";
 import { hits, removeElements, type SceneDoc } from "./elements";
 
+/** Radio de la goma. Con mucho zoom hacia fuera, al menos 4 px de pantalla */
+export const eraserReach = (size: number, scale: number) => Math.max(size / 2, 4 / scale);
+
 export function createElementEraserTool(): Tool<SceneDoc> {
   let erased: Set<string> | null = null;
   let last: Point | null = null;
@@ -11,8 +14,7 @@ export function createElementEraserTool(): Tool<SceneDoc> {
   const erase = (e: ToolPointer, host: ToolHost<SceneDoc>) => {
     if (!erased) return;
     const from = last ?? e.point;
-    // Con mucho zoom hacia fuera, al menos 4 px de pantalla
-    const reach = Math.max(host.style().size / 2, 4 / e.scale);
+    const reach = eraserReach(host.style().size, e.scale);
     // Se revisa todo el recorrido: con un gesto rápido el ratón salta trazos finos
     const steps = Math.max(1, Math.ceil(distance(from, e.point) / reach));
     for (let i = 1; i <= steps; i++) {

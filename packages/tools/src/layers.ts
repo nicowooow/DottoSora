@@ -106,6 +106,8 @@ export function createLayerView<Content, View extends { background: Color }>(
       down: (e, host) => tool.down?.(e, hostOf(host)),
       move: (e, host, pressed) => tool.move?.(e, hostOf(host), pressed),
       up: (e, host) => tool.up?.(e, hostOf(host)),
+      out: (host) => tool.out?.(hostOf(host)),
+      holds: (e, host) => tool.holds?.(e, hostOf(host)) ?? false,
       key: (key, host, shift) => tool.key?.(key, hostOf(host), shift) ?? false,
       cancel: (host) => tool.cancel?.(hostOf(host)) ?? false,
       leave: (host) => tool.leave?.(hostOf(host)),

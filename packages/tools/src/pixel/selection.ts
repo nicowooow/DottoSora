@@ -93,6 +93,7 @@ export function createPixelSelectionTool(area: "rect" | "lasso", marks: Marks): 
       zone = null;
       host.redraw();
     },
+    holds: (e) => marks.cells.has(keyOf(cellAt(e.point))),
     key(key, host, shift) {
       if (marks.cells.size === 0) return false;
       if (key === "Delete" || key === "Backspace") {

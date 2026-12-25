@@ -1,7 +1,7 @@
 // El <canvas>: pasa el puntero y la rueda al editor y repinta cuando cambia.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { onTipsChange } from "@dottosora/canvas";
-import { onImageLoad, type Editor, type TextRequest } from "@dottosora/tools";
+import { onImageLoad, type Editor, type EditorPointer, type TextRequest } from "@dottosora/tools";
 import { createGuides } from "@/drawing/guides";
 import { canvasBackground } from "@/project/sheet";
 import type { Project } from "@/project/types";
@@ -11,6 +11,8 @@ export default function DrawingSurface({
   editor,
   textRequest,
   onTextDone,
+  onPress,
+  onRelease,
   grid,
   ruler,
 }: {
@@ -19,6 +21,10 @@ export default function DrawingSurface({
   /** Texto que se está escribiendo (herramienta Texto) */
   textRequest: TextRequest | null;
   onTextDone: () => void;
+  /** Antes de pasar la pulsación al editor. right = con el botón derecho */
+  onPress: (e: EditorPointer, right: boolean) => void;
+  /** Después de soltar */
+  onRelease: () => void;
   grid: boolean;
   ruler: boolean;
 }) {
@@ -112,6 +118,8 @@ export default function DrawingSurface({
         onMouseDown={(e) => {
           if (e.button === 1) e.preventDefault();
         }}
+        // El botón derecho es Seleccionar: sin el menú del navegador
+        onContextMenu={(e) => e.preventDefault()}
         onPointerDown={(e) => {
           // Botón central = Mano, con cualquier herramienta activa
           if (e.button === 1) {
@@ -121,11 +129,13 @@ export default function DrawingSurface({
             editor.pan(0, 0); // repinta para cambiar el cursor
             return;
           }
-          if (e.button !== 0 || !e.isPrimary) return;
+          if ((e.button !== 0 && e.button !== 2) || !e.isPrimary) return;
           // Con un texto abierto, el clic fuera solo lo termina
           if (textRequest) return textRef.current?.blur();
           e.currentTarget.setPointerCapture(e.pointerId); // seguir fuera del canvas
-          editor.down(toPointer(e));
+          const pointer = toPointer(e);
+          onPress(pointer, e.button === 2);
+          editor.down(pointer);
         }}
         onPointerMove={(e) => {
           if (!e.isPrimary) return;
@@ -144,8 +154,12 @@ export default function DrawingSurface({
           if (panRef.current) {
             panRef.current = null;
             editor.pan(0, 0);
-          } else if (e.isPrimary) editor.up(toPointer(e));
+          } else if (e.isPrimary) {
+            editor.up(toPointer(e));
+            onRelease();
+          }
         }}
+        onPointerLeave={() => editor.out()}
         onPointerCancel={() => {
           panRef.current = null;
           editor.cancel();

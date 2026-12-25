@@ -49,10 +49,12 @@ export function createFreehandTool(
   let speedPressure: ReturnType<typeof createSpeedPressure> | null = null;
 
   /** Al ratón se le calcula con la velocidad en pantalla; el lápiz trae la suya */
-  const withPressure = ({ point, screen, time }: ToolPointer): Point =>
-    speedPressure
-      ? { ...point, pressure: speedPressure(screen.x, screen.y, time, point.pressure) }
-      : point;
+  const withPressure = ({ point, screen, time }: ToolPointer): Point => {
+    if (speedPressure) return { ...point, pressure: speedPressure(screen.x, screen.y, time) };
+    if (point.pressure === undefined) return point;
+    // 2 decimales bastan y el dibujo guardado ocupa menos
+    return { ...point, pressure: Math.round(point.pressure * 100) / 100 };
+  };
 
   /** Donde se paró el puntero, y la cuenta atrás para convertirlo */
   let still: Point | null = null;
@@ -94,11 +96,15 @@ export function createFreehandTool(
     down(e, host) {
       dismiss(host);
       straight = false;
-      const style = host.style();
+      const pen = e.point.pressure !== undefined;
+      const active = host.style();
+      const style = pen
+        ? { ...active, thinning: Math.max(active.thinning, active.pressure) }
+        : active;
       const { thinning, calligraphy, mirror } = style;
-      // Con grosor fijo no hace falta; con lápiz, solo para la caligrafía
+      // Con grosor fijo no hace falta; con lápiz manda lo que se aprieta
       speedPressure =
-        thinning > 0 && (e.point.pressure === undefined || calligraphy > 0)
+        thinning > 0 && !pen
           ? createSpeedPressure(e.screen.x, e.screen.y, e.time, calligraphy)
           : null;
       points = [withPressure(e)];

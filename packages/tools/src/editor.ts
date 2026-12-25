@@ -43,6 +43,10 @@ export type Editor = {
   down: (e: EditorPointer) => void;
   move: (e: EditorPointer) => void;
   up: (e: EditorPointer) => void;
+  /** El puntero salió del dibujo */
+  out: () => void;
+  /** ¿Pulsar aquí movería, escalaría o giraría lo elegido? */
+  holds: (e: EditorPointer) => boolean;
   key: (key: string, shift: boolean) => boolean;
   /** Esc. true = había algo a medias y se canceló */
   cancel: () => boolean;
@@ -160,7 +164,9 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
       redraw();
     },
     setStyle(next) {
+      const resized = next.size !== style.size;
       style = next;
+      if (resized) redraw(); // el borde de la goma
     },
     down(e) {
       const pointer = toTool(e);
@@ -177,6 +183,8 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
       pressed = false;
       tool?.up?.(toTool(e), host);
     },
+    out: () => tool?.out?.(host),
+    holds: (e) => tool?.holds?.(toTool(e), host) ?? false,
     key: (key, shift) => tool?.key?.(key, host, shift) ?? false,
     cancel,
     settle() {

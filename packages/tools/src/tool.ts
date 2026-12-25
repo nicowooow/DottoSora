@@ -73,6 +73,10 @@ export type Tool<Doc> = {
   /** También llega sin pulsar (la pluma lo usa para la vista previa) */
   move?: (e: ToolPointer, host: ToolHost<Doc>, pressed: boolean) => void;
   up?: (e: ToolPointer, host: ToolHost<Doc>) => void;
+  /** El puntero salió del dibujo */
+  out?: (host: ToolHost<Doc>) => void;
+  /** ¿Pulsar aquí movería, escalaría o giraría lo elegido? */
+  holds?: (e: ToolPointer, host: ToolHost<Doc>) => boolean;
   /** Teclas como "Delete" o "Enter". true = la usó */
   key?: (key: string, host: ToolHost<Doc>, shift: boolean) => boolean;
   /** Esc: deja lo que esté a medias. true = había algo que cancelar */

@@ -57,11 +57,11 @@ export function createPixelObjects(
   };
 
   /** Deja pixels sobre base y los marca, sueltos para seguir moviéndolos */
-  const place = (base: PixelDoc, pixels: PixelCell[], cells: Iterable<Cell>) => {
+  const place = (base: PixelDoc, pixels: PixelCell[], cells: Iterable<Cell>, group?: string) => {
     const doc = paintPixels(base, pixels);
     marks.cells = markCells(cells);
     marks.lift = { doc, base, pixels };
-    editor.commit(doc);
+    editor.commit(doc, group);
   };
 
   /** Cambia de sitio cada celda marcada (una puede dar varias) */
@@ -126,6 +126,15 @@ export function createPixelObjects(
   return {
     ...clipboard,
     bounds,
+    /** Color de la primera celda pintada de lo marcado. null = no hay ninguna */
+    color: (): Color | null => liftMarks(editor.doc(), marks).pixels[0]?.color ?? null,
+    /** A todas las celdas pintadas de lo marcado; las vacías siguen vacías */
+    setColor(color: Color) {
+      const { base, pixels } = liftMarks(editor.doc(), marks);
+      if (pixels.length === 0) return;
+      const next = limit(color);
+      place(base, pixels.map((p) => ({ ...p, color: next })), [...marks.cells.values()], "color");
+    },
     flip: (axis: "x" | "y") =>
       transform((c, b) => [
         axis === "x"

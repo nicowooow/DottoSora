@@ -2,6 +2,7 @@
 import { useEffect, useRef } from "react";
 import { createSpeedPressure } from "@dottosora/canvas";
 import { drawScene, strokeStyle, type ToolStyle } from "@dottosora/tools";
+import { needsLightBackground } from "@components/inputs/color-picker/color";
 
 const WIDTH = 440;
 const HEIGHT = 110;
@@ -48,7 +49,7 @@ export default function StrokePreview({ style }: { style: ToolStyle }) {
       width={WIDTH}
       height={HEIGHT}
       aria-hidden="true"
-      className="w-full bg-[#1a1b1f] border-2 border-deep"
+      className={`w-full border-2 border-deep ${needsLightBackground(style.color) ? "bg-white" : "bg-[#1a1b1f]"}`}
     />
   );
 }

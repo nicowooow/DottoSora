@@ -49,3 +49,13 @@ export function rgbToHsl(
   }
   return { h: (h + 360) % 360, s: s * 100, l: l * 100 };
 }
+
+/** true si sobre el fondo oscuro se vería peor que sobre blanco (luminancia WCAG) */
+export function needsLightBackground(hex: string) {
+  const { r, g, b } = hexToRgb(hex);
+  const [lr, lg, lb] = [r, g, b].map((n) => {
+    const c = n / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * lr + 0.7152 * lg + 0.0722 * lb < 0.2;
+}

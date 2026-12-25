@@ -4,6 +4,7 @@ import {
   useEffect, useRef, useState, useSyncExternalStore,
   type KeyboardEvent, type PointerEvent,
 } from "react";
+import { dragHandleClass, dragPanel, resetPanel } from "@utils/drag-panel";
 import { onImageLoad, type BlendMode, type Editor, type LayerInfo, type Layers } from "@dottosora/tools";
 import { Field } from "../forms/fields";
 import EditableText from "../inputs/editable-text";
@@ -76,7 +77,12 @@ export default function LayersPanel({
         style={{ height: panelSize.size.height ?? undefined }}
       >
         <div className="dialog-box flex flex-col gap-3 p-3 min-h-0 flex-auto">
-          <div className="flex items-center justify-between gap-2">
+          <div
+            title="Arrastra para mover · doble clic: a su sitio"
+            onPointerDown={(e) => dragPanel(e, "aside")}
+            onDoubleClick={(e) => resetPanel(e.currentTarget.closest("aside"))}
+            className={`flex items-center justify-between gap-2 -m-3 p-3 ${dragHandleClass}`}
+          >
             <h2 className="font-silk text-sm">Capas</h2>
             <button
               type="button"

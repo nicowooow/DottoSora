@@ -1,5 +1,6 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import "@styles/dialog.css";
+import { dragHandleClass, dragPanel, resetPanel } from "@utils/drag-panel";
 import { useEscape } from "@utils/use-escape";
 type DialogProps = {
   /** Si está abierto o no. Lo controla el padre con un useState */
@@ -15,7 +16,7 @@ type DialogProps = {
    * Para dialogs obligatorios (ej. elegir proyecto al entrar a dibujar).
    */
   dismissible?: boolean;
-  /** Título opcional (se pinta como <h2>) */
+  /** Título opcional (se pinta como <h2>). Arrastrándolo se mueve el dialog */
   title?: string;
   /** Lo que va dentro: texto, formularios, botones... */
   children: ReactNode;
@@ -56,7 +57,10 @@ export default function Dialog({
   useEffect(() => {
     const dialog = dialogRef.current;
     if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
+    if (open && !dialog.open) {
+      resetPanel(dialog); // siempre se abre en su sitio
+      dialog.showModal();
+    }
     if (!open && dialog.open) dialog.close();
   }, [open]);
 
@@ -86,7 +90,17 @@ export default function Dialog({
       className={className}
     >
       {bare ? children : <div className="p-6 dialog-box flex flex-col gap-4">
-        {title && <h2 className="mb-3 font-silk">{title}</h2>}
+        {title && (
+          <h2
+            title="Arrastra para mover · doble clic: a su sitio"
+            onPointerDown={(e) => dragPanel(e, "dialog")}
+            onDoubleClick={() => resetPanel(dialogRef.current)}
+            // -m/p: se coge por toda la franja de arriba, no solo por las letras
+            className={`-m-6 mb-0 p-6 pb-3 font-silk ${dragHandleClass}`}
+          >
+            {title}
+          </h2>
+        )}
         {children}
         {/* Botones de abajo: solo si hay alguno que mostrar */}
         {(saveAction || dismissible) && (

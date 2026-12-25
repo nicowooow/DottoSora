@@ -70,6 +70,12 @@ export default function ToolPanel({
           que parece.
         </p>
       )}
+      {setup.keys.includes("writing") && !canReadHandwriting && (
+        <p className="text-sm text-muted">
+          Pasar a texto lo escrito a mano solo funciona en la app de Windows: el
+          navegador no sabe leerlo.
+        </p>
+      )}
       {toolId === "nodes" && (
         <p className="text-sm text-muted">
           Doble clic en la línea añade un nodo. Doble clic en un nodo lo cambia

@@ -25,8 +25,8 @@ const EXTENSION: Record<Format, string> = { png: "png", jpeg: "jpg", webp: "webp
 
 const NOTES: Partial<Record<Format, string>> = {
   jpeg: "Pesa poco, pero no admite transparencia: lo vacío sale en blanco.",
-  svg: "Se puede ampliar sin perder calidad. La textura del lápiz y la tiza sale lisa.",
-  json: "El dibujo entero, con sus capas, para volver a abrirlo aquí.",
+  svg: "Se puede ampliar sin perder calidad. La textura del lápiz y la tiza sale lisa, y una fuente tuya solo se ve donde esté instalada.",
+  json: "El dibujo entero, con sus capas, para volver a abrirlo aquí. Tus pinceles y fuentes no van dentro: en otro equipo hay que subirlos también.",
 };
 
 export default function ExportPanel({

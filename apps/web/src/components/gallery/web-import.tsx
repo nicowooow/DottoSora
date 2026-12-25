@@ -88,6 +88,9 @@ export default function WebImport({
   return (
     <>
       <p>Se ha abierto DottoSora en tu navegador. Pulsa allí «Enviar» y vuelve aquí.</p>
+      <p className="text-sm text-muted">
+        Vienen los dibujos, pero no tus pinceles y fuentes: súbelos también aquí, en Materiales.
+      </p>
       {link && (
         <label className="flex flex-col gap-1 text-sm text-muted">
           ¿Dibujas en otro navegador? Copia este enlace y ábrelo en él:

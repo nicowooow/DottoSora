@@ -118,6 +118,10 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
             onChange={setScope}
           />
         </Field>
+        <p className="text-xs text-muted max-w-2xl">
+          Los materiales se quedan en este equipo: todavía no viajan con el dibujo. Si lo abres en otro sitio
+          sin ellos, esos trazos salen lisos y los textos con otra letra.
+        </p>
         {status && (
           <p role={status.error ? "alert" : "status"} className={`text-sm ${status.error ? "text-error" : "text-ice"}`}>
             {status.text}
@@ -139,8 +143,12 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
           }
         />
         <p className="text-xs text-muted max-w-2xl">
-          De Photoshop, el .abr con todos sus pinceles. De Illustrator, el pincel guardado como SVG o PNG.
-          ibisPaint solo los comparte con un código QR que solo entiende su app: sube la imagen de la punta.
+          <strong>Photoshop:</strong> sube el .abr. De cada pincel se coge la punta y la separación; la
+          dispersión, la textura y el resto de sus efectos no.
+          <br />
+          <strong>Illustrator:</strong> los .ai no se pueden leer. Guarda el pincel como SVG o PNG.
+          <br />
+          <strong>ibisPaint:</strong> solo los comparte con un QR para su app. Sube la imagen de la punta.
         </p>
         <ul className={grid}>
           {brushes.map((m) => (

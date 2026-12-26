@@ -1,5 +1,6 @@
 // Pinta la escena. ctx ya viene con el zoom y el desplazamiento puestos.
 import { drawStroke } from "@dottosora/canvas";
+import { canvasOptions, onPainterChange } from "@dottosora/core";
 import { drawShape } from "@dottosora/vector";
 import {
   centerOf, isRotated, TEXT_LINE_HEIGHT, textFont,
@@ -75,6 +76,7 @@ function drawStraight(ctx: CanvasRenderingContext2D, el: SceneElement) {
 }
 
 let layer: CanvasRenderingContext2D | null = null;
+onPainterChange(() => (layer = null));
 
 export function drawScene(ctx: CanvasRenderingContext2D, elements: SceneElement[]) {
   if (!elements.some((el) => el.type === "stroke" && el.erase)) {
@@ -82,7 +84,7 @@ export function drawScene(ctx: CanvasRenderingContext2D, elements: SceneElement[
     return;
   }
   // Con goma se pinta en una capa aparte: si no, borraría también la hoja
-  layer ??= document.createElement("canvas").getContext("2d")!;
+  layer ??= document.createElement("canvas").getContext("2d", canvasOptions())!;
   for (const part of erasedParts(elements)) {
     layer.canvas.width = ctx.canvas.width; // cambiar el tamaño también la limpia
     layer.canvas.height = ctx.canvas.height;

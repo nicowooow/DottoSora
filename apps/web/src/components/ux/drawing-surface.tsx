@@ -1,11 +1,13 @@
 // El <canvas>: pasa el puntero y la rueda al editor y repinta cuando cambia.
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { onTipsChange } from "@dottosora/canvas";
+import { canvasOptions } from "@dottosora/core";
 import { onImageLoad, type Editor, type EditorPointer, type TextRequest } from "@dottosora/tools";
 import { cursorCss } from "@/drawing/cursors";
 import { createGuides } from "@/drawing/guides";
 import { canvasBackground } from "@/project/sheet";
 import type { Project } from "@/project/types";
+import { graphicsFailed, usePainter } from "@/settings/graphics";
 
 export default function DrawingSurface({
   project,
@@ -14,6 +16,7 @@ export default function DrawingSurface({
   onTextDone,
   onPress,
   onRelease,
+  onGraphicsFail,
   grid,
   ruler,
 }: {
@@ -26,6 +29,8 @@ export default function DrawingSurface({
   onPress: (e: EditorPointer, right: boolean) => void;
   /** Después de soltar */
   onRelease: () => void;
+  /** Se cayó la gráfica y ahora pinta el procesador */
+  onGraphicsFail: () => void;
   grid: boolean;
   ruler: boolean;
 }) {
@@ -33,11 +38,18 @@ export default function DrawingSurface({
   const textRef = useRef<HTMLTextAreaElement>(null);
   // Última posición al mover la vista con el botón central (null = no se mueve)
   const panRef = useRef<{ x: number; y: number } | null>(null);
+  const painter = usePainter();
   const [guides] = useState(() => createGuides(project));
+
+  // Aparte: que cambie la función no debe volver a preparar el canvas
+  const failRef = useRef(onGraphicsFail);
+  useEffect(() => {
+    failRef.current = onGraphicsFail;
+  });
 
   useEffect(() => {
     const canvas = canvasRef.current;
-    const ctx = canvas?.getContext("2d");
+    const ctx = canvas?.getContext("2d", canvasOptions());
     if (!canvas || !ctx) return;
 
     let frame = 0;
@@ -71,6 +83,10 @@ export default function DrawingSurface({
       editor.zoom(Math.exp(-e.deltaY * 0.0015), { x: e.offsetX, y: e.offsetY });
     };
 
+    const lost = () => {
+      if (graphicsFailed()) failRef.current();
+    };
+
     const unsubscribe = editor.subscribe(schedule);
     const stopImages = onImageLoad(schedule);
     const stopTips = onTipsChange(schedule);
@@ -79,6 +95,7 @@ export default function DrawingSurface({
     resize();
     window.addEventListener("resize", resize);
     canvas.addEventListener("wheel", wheel, { passive: false });
+    canvas.addEventListener("contextlost", lost);
     return () => {
       unsubscribe();
       stopImages();
@@ -87,8 +104,9 @@ export default function DrawingSurface({
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
       canvas.removeEventListener("wheel", wheel);
+      canvas.removeEventListener("contextlost", lost);
     };
-  }, [editor, guides, grid, ruler]);
+  }, [editor, guides, grid, ruler, painter]);
 
   const toPointer = (e: globalThis.PointerEvent | PointerEvent) => ({
     x: e.clientX, // el canvas ocupa toda la ventana: no hay que restar nada
@@ -109,6 +127,7 @@ export default function DrawingSurface({
   return (
     <>
       <canvas
+        key={painter} // un canvas no puede cambiar de uno a otro: se crea de nuevo
         ref={canvasRef}
         id={`${project.mode}-canvas`}
         className="fixed inset-0 touch-none size-full"

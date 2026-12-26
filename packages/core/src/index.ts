@@ -16,3 +16,4 @@ export {
   snapSquare,
   snapAngle,
 } from "./geometry";
+export { getPainter, setPainter, onPainterChange, canvasOptions, type Painter } from "./painter";

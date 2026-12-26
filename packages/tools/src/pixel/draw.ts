@@ -1,10 +1,12 @@
 // Pinta la cuadrícula. ctx ya viene con el zoom: 1 unidad = 1 celda.
+import { canvasOptions, onPainterChange } from "@dottosora/core";
 import { drawGrid, type PixelGrid } from "@dottosora/pixel";
 import type { PixelDoc } from "./doc";
 
 // Se pinta 1 celda = 1 px en un canvas aparte y se amplía de golpe: es más
 // rápido y con zoom no entero no deja rayitas entre celdas
-const images = new WeakMap<PixelGrid, HTMLCanvasElement>();
+let images = new WeakMap<PixelGrid, HTMLCanvasElement>();
+onPainterChange(() => (images = new WeakMap()));
 
 function gridImage(grid: PixelGrid) {
   let image = images.get(grid);
@@ -12,7 +14,7 @@ function gridImage(grid: PixelGrid) {
     image = document.createElement("canvas");
     image.width = grid.width;
     image.height = grid.height;
-    drawGrid(image.getContext("2d")!, grid, 1);
+    drawGrid(image.getContext("2d", canvasOptions())!, grid, 1);
     images.set(grid, image);
   }
   return image;

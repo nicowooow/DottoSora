@@ -1,4 +1,4 @@
-// Contenido del dialog de Ajustes: Proyecto · Color de fondo · Cursor
+// Contenido del dialog de Ajustes: Proyecto · Color de fondo · Cursor · Rendimiento
 import type { Layers } from "@dottosora/tools";
 import { useEscape } from "@utils/use-escape";
 import { useState } from "react";
@@ -7,6 +7,7 @@ import { Field, inputClass, Segmented } from "../forms/fields";
 import { useColor } from "@/context/color-context";
 import { useProject } from "@/context/project-context";
 import { setCursorSettings, useCursorSettings } from "@/settings/cursors";
+import { needsRestart, setGraphicsChoice, useGraphicsChoice, usePainter } from "@/settings/graphics";
 import { MODE_LABELS, UNIT_LABELS } from "@/project/presets";
 import { outsideColor } from "@/project/sheet";
 import type { Project } from "@/project/types";
@@ -33,6 +34,8 @@ export default function SettingsPanel({
 }) {
   const { listColors } = useColor();
   const cursors = useCursorSettings();
+  const graphics = useGraphicsChoice();
+  const painter = usePainter();
   const { project, setProject, save, saveName, remove, close, leave } = useProject();
   // Mensaje de lo último que se hizo ("Guardado", "Error"...)
   const [status, setStatus] = useState<string | null>(null);
@@ -182,6 +185,31 @@ export default function SettingsPanel({
           </Field>
         )}
         <p className="text-xs text-muted">Vale para toda la app.</p>
+      </SectionPanel>
+
+      <SectionPanel title="Rendimiento">
+        <Field label="Pintar el dibujo con" group>
+          <Segmented
+            value={graphics}
+            options={[
+              { value: "auto", label: "Automático" },
+              { value: "gpu", label: "Tarjeta gráfica" },
+              { value: "cpu", label: "Procesador" },
+            ]}
+            onChange={setGraphicsChoice}
+          />
+        </Field>
+        <p className="text-xs text-muted">
+          {graphics === "auto" && "Usa la gráfica si es dedicada; si no, el procesador. "}
+          {graphics === "gpu" && "Lo más fluido, pero gasta más batería. "}
+          {graphics === "cpu" && "Lo más compatible. "}
+          Ahora pinta {painter === "gpu" ? "la gráfica" : "el procesador"}.
+        </p>
+        {needsRestart(graphics) && (
+          <p className="text-xs text-ice">
+            Cierra y vuelve a abrir DottoSora para terminar de aplicarlo.
+          </p>
+        )}
       </SectionPanel>
 
       {status && (

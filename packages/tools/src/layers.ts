@@ -2,7 +2,7 @@
 // de arriba, y cada una tiene su contenido: elementos (Canvas y Vectorial) o
 // celdas (Pixel Art).
 // Las herramientas no saben de capas: ven la ACTIVA como si fuera todo el dibujo.
-import type { Color } from "@dottosora/core";
+import { canvasOptions, onPainterChange, type Color } from "@dottosora/core";
 import type { DocEditor } from "./editor";
 import type { Tool, ToolHost } from "./tool";
 
@@ -129,9 +129,10 @@ export function createLayerView<Content, View extends { background: Color }>(
 // ---------- Pintar ----------
 
 const pool: CanvasRenderingContext2D[] = [];
+onPainterChange(() => pool.splice(0));
 /** Canvas aparte, vacío y con el mismo tamaño y zoom. index: uno para cada uso a la vez */
 function scratch(ctx: CanvasRenderingContext2D, index: number): CanvasRenderingContext2D {
-  const out = (pool[index] ??= document.createElement("canvas").getContext("2d")!);
+  const out = (pool[index] ??= document.createElement("canvas").getContext("2d", canvasOptions())!);
   const { width, height } = ctx.canvas;
   out.resetTransform();
   if (out.canvas.width !== width || out.canvas.height !== height) {

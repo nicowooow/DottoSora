@@ -1,7 +1,7 @@
 // Puntas de pincel propias: una imagen que se estampa a lo largo del trazo.
 // El trazo solo guarda el id de su punta; aquí están las cargadas. Solo cuenta
 // la transparencia de la imagen: el color lo pone el trazo.
-import type { Color, Point, Rect } from "@dottosora/core";
+import { canvasOptions, onPainterChange, type Color, type Point, type Rect } from "@dottosora/core";
 import type { Stroke } from "./stroke";
 
 export type StampBrush = {
@@ -81,7 +81,7 @@ function tintedTip(id: string, color: Color) {
     out = document.createElement("canvas");
     out.width = tip.width;
     out.height = tip.height;
-    const ctx = out.getContext("2d")!;
+    const ctx = out.getContext("2d", canvasOptions())!;
     ctx.drawImage(tip, 0, 0);
     ctx.globalCompositeOperation = "source-in";
     ctx.fillStyle = color;
@@ -164,13 +164,18 @@ const seen = new WeakSet<Stroke>();
 const MAX_PIXELS = 24_000_000;
 const MAX_SIDE = 3000;
 let scratch: HTMLCanvasElement | undefined;
+onPainterChange(() => {
+  tinted.clear();
+  bitmaps.clear();
+  scratch = undefined;
+});
 
 function render(stroke: Stroke, brush: StampBrush, wanted: number, canvas: HTMLCanvasElement): Bitmap {
   const area = areaOf(stroke);
   const scale = Math.min(wanted, MAX_SIDE / Math.max(area.width, area.height));
   canvas.width = Math.max(1, Math.ceil(area.width * scale)); // también lo limpia
   canvas.height = Math.max(1, Math.ceil(area.height * scale));
-  const ctx = canvas.getContext("2d")!;
+  const ctx = canvas.getContext("2d", canvasOptions())!;
   ctx.scale(scale, scale);
   ctx.translate(-area.x, -area.y);
   paint(ctx, stroke, brush);

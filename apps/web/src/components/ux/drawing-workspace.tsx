@@ -44,6 +44,7 @@ import ZonePicker from "./zone-picker";
 const DEFAULT_COLOR = "#5FE6F0";
 /** Lo que se ve el aviso de "Grosor: 12", en ms */
 const NOTICE_MS = 1200;
+const LONG_NOTICE_MS = 6000;
 
 const LAYERS_KEY = "dottosora:layers-panel";
 const LAYERS_SIZE_KEY = "dottosora:layers-size";
@@ -137,10 +138,10 @@ export default function DrawingWorkspace({
 
   const [notice, setNotice] = useState<string | null>(null);
   const noticeTimer = useRef(0);
-  const notify = (text: string) => {
+  const notify = (text: string, ms = NOTICE_MS) => {
     setNotice(text);
     clearTimeout(noticeTimer.current);
-    noticeTimer.current = window.setTimeout(() => setNotice(null), NOTICE_MS);
+    noticeTimer.current = window.setTimeout(() => setNotice(null), ms);
   };
   useEffect(() => () => clearTimeout(noticeTimer.current), []);
 
@@ -151,7 +152,7 @@ export default function DrawingWorkspace({
       onPickColor: setColor,
       onEditText: setTextRequest,
       onSuggest: setSuggestion,
-      onBlocked: notify,
+      onBlocked: (reason) => notify(reason),
       onToolDone: () =>
         setTool((t) =>
           t.previous ? { current: t.previous, previous: t.current } : t,
@@ -396,6 +397,9 @@ export default function DrawingWorkspace({
           onTextDone={() => setTextRequest(null)}
           onPress={onPress}
           onRelease={giveBackIfEmpty}
+          onGraphicsFail={() =>
+            notify("La gráfica ha fallado: ahora pinta el procesador. Tu dibujo está bien.", LONG_NOTICE_MS)
+          }
           grid={grid}
           ruler={ruler}
         />

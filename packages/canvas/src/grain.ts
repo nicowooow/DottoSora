@@ -27,7 +27,9 @@ export function grainPattern(color: Color, amount: number, coarse = false): Canv
 
   const canvas = document.createElement("canvas");
   canvas.width = canvas.height = SIDE;
-  const ctx = canvas.getContext("2d")!;
+  // En memoria normal y no en la gráfica: si la gráfica se reinicia, un patrón
+  // guardado en ella queda roto y se pierde todo lo que se pinta después
+  const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, SIDE, SIDE);
 

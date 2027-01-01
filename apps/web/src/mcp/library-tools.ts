@@ -26,7 +26,7 @@ async function findProject(id: unknown): Promise<Project> {
 }
 
 /** Con lo que aún no se ha guardado, si es el que está abierto */
-async function liveProject(id: unknown): Promise<Project> {
+export async function liveProject(id: unknown): Promise<Project> {
   if (getApp().project?.id === id) {
     await settled();
     return getApp().project!;

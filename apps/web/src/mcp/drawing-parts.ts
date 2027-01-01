@@ -1,6 +1,6 @@
 // Encontrar las capas y los elementos que pide la IA en el dibujo abierto.
 import { unionRects, type Rect } from "@dottosora/core";
-import { elementBounds, type SceneElement } from "@dottosora/tools";
+import { elementBounds, newLayer, type SceneElement } from "@dottosora/tools";
 import { getDrawing, ToolError } from "./app";
 import type { Drawing } from "./describe";
 import { round } from "./tool";
@@ -34,6 +34,19 @@ export async function sceneDrawing(args: Args) {
 
 export const elementsOf = ({ layers }: Drawing) =>
   layers.contents() as { id: string; name: string; locked: boolean; content: SceneElement[] }[];
+
+/** Encima de lo que hay en la capa pedida, o en una nueva */
+export function addElements(drawing: Drawing, name: unknown, elements: SceneElement[]) {
+  const layer = findLayer(drawing, name);
+  if (layer) {
+    drawing.layers.edit(editable(layer).id, (content) => [...(content as SceneElement[]), ...elements]);
+    return { layer: layer.name, elements };
+  }
+  drawing.layers.addFrom([newLayer(String(name), elements)]);
+  // Al entrar en el dibujo cambian de id
+  const added = elementsOf(drawing).at(-1)!;
+  return { layer: added.name, elements: added.content };
+}
 
 const isAsked = (el: SceneElement, ids: Set<unknown>) =>
   ids.has(el.id) || (el.group !== undefined && ids.has(el.group));

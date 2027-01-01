@@ -16,9 +16,10 @@ import type { Mode, Project } from "@/project/types";
 import { captureScreen } from "@utils/capture-screen";
 import { getApp, getDrawing, openProject, settled, ToolError } from "./app";
 import { DRAW_TYPES, toDrawn } from "./composite";
+import { COPY_TOOL } from "./copy-tool";
 import { describe, type Drawing } from "./describe";
 import {
-  boxes, boxOf, editable, elementsOf, findLayer, needsLayer, readRect, sceneDrawing, wanted,
+  addElements, boxes, boxOf, editable, elementsOf, findLayer, needsLayer, readRect, sceneDrawing, wanted,
 } from "./drawing-parts";
 import { EDITABLE, readEdit, typeName } from "./edit-element";
 import { imageFromBase64, readImageFile } from "./files";
@@ -111,19 +112,6 @@ const toBase64 = async (blob: Blob) => {
   }
   return btoa(binary);
 };
-
-/** Encima de lo que hay en la capa pedida, o en una nueva */
-function addElements(drawing: Drawing, name: unknown, elements: SceneElement[]) {
-  const layer = findLayer(drawing, name);
-  if (layer) {
-    drawing.layers.edit(editable(layer).id, (content) => [...(content as SceneElement[]), ...elements]);
-    return { layer: layer.name, elements };
-  }
-  drawing.layers.addFrom([newLayer(String(name), elements)]);
-  // Al entrar en el dibujo cambian de id
-  const added = elementsOf(drawing).at(-1)!;
-  return { layer: added.name, elements: added.content };
-}
 
 type Cell = { x: number; y: number; color: string | null };
 
@@ -705,6 +693,7 @@ const TOOLS: Tool[] = [
       return "Guardado.";
     },
   },
+  COPY_TOOL,
   ...PIECE_TOOLS,
   ...LIBRARY_TOOLS,
 ];

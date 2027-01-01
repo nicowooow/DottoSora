@@ -14,6 +14,7 @@ const INSTRUCTIONS = [
   "draw solo dice cuántos ha dibujado y la zona que ocupan. Con verbose: true da el id y la box de cada uno. Para párrafos, usa maxWidth.",
   "La persona guarda piezas para reutilizarlas (list_pieces): si alguna sirve para lo que pide, úsala en vez de dibujarla otra vez.",
   "La persona puede cambiar de dibujo en cualquier momento: pasa drawingId (el id de get_status) y no dibujarás en otro por error.",
+  "Para juntar varios dibujos en uno: copy_elements. No los leas ni los redibujes.",
   "Para usar un dibujo de plantilla: duplicate_drawing y open_drawing. Ordena con create_folder y move_drawing.",
   "Pon fotos o imágenes con insert_image, y saca el dibujo a un archivo (PNG, PDF...) con export_drawing.",
   "Guarda con save_drawing cuando la persona quiera conservarlo.",

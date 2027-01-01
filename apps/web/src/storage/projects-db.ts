@@ -73,7 +73,7 @@ export async function saveProject(project: Project) {
 /** Cambia solo parte del guardado. Si no está guardado, no hace nada */
 export async function updateProject(
   id: string,
-  change: Partial<Pick<Project, "name" | "guides" | "folderId" | "openedAt" | "deletedAt" | "webUpdatedAt">>,
+  change: Partial<Pick<Project, "name" | "guides" | "view" | "folderId" | "openedAt" | "deletedAt" | "webUpdatedAt">>,
 ) {
   const projects = await store(PROJECTS, "readwrite");
   const stored = (await done(projects.get(id))) as Project | undefined;

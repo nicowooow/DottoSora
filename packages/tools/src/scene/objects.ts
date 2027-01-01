@@ -13,7 +13,10 @@ import {
 } from "./elements";
 import { formsOf, toForm, type FormStyle } from "./forms";
 import { watchWriting, writingToText } from "./writing";
-import { reorder, rotateElement, scaleElement, type Order } from "./transform";
+import { cropImage, uncropImage } from "./image-crop";
+import { changeSpan, type SpanLook } from "./text-spans";
+import { textStyle } from "./text-style";
+import { cornerOf, keepCorner, reorder, rotateElement, scaleElement, type Order } from "./transform";
 
 /** Los elegidos. La comparten Seleccionar, Lazo y el panel */
 export type Selection = { ids: ReadonlySet<string> };
@@ -183,6 +186,23 @@ export function createObjects(
       change((el) => (el.type === "image" ? el : withStyle(el, { color })), { group: "color" });
     },
 
+    /** Cambia una parte del texto elegido. look null = que vuelva a ser como el resto */
+    setSpan(range: { from: number; to: number }, look: SpanLook | null) {
+      change(
+        (el) => {
+          if (el.type !== "text") return el;
+          const next = { ...el, spans: changeSpan(el.text.length, el.spans, range, look) };
+          return keepCorner(next, cornerOf(el));
+        },
+        { group: look ? `parte ${Object.keys(look).join()} ${range.from}-${range.to}` : undefined },
+      );
+    },
+
+    /** Deja de las imágenes elegidas solo lo que cae en la zona. null = enteras otra vez */
+    crop(zone: Rect | null) {
+      change((el) => (el.type !== "image" ? el : zone ? (cropImage(el, zone) ?? el) : uncropImage(el)));
+    },
+
     setLocked(locked: boolean) {
       change((el) => ({ ...el, locked }), { locked: true });
     },
@@ -315,12 +335,7 @@ export function createObjects(
         x: 0,
         y: 0,
         text,
-        size: style.fontSize,
-        font: style.font,
-        bold: style.bold,
-        italic: style.italic,
-        color: style.color,
-        opacity: style.opacity,
+        ...textStyle(style),
       };
       const { width, height } = elementBounds(element);
       add([
@@ -332,7 +347,7 @@ export function createObjects(
       ]);
     },
 
-    paste(clip: Clip): boolean {
+    paste(clip: Clip, { center = false } = {}): boolean {
       if (clip.kind !== "scene") return false;
       const b = unionRects(clip.elements.map(elementBounds));
       if (!b) return false;
@@ -341,7 +356,7 @@ export function createObjects(
       const seen = x > 0 && y > 0 && x < view.width && y < view.height;
       // Al lado del original si se ve; si no, en el centro de la pantalla
       add(
-        seen
+        seen && !center
           ? copyElements(clip.elements, 16, 16)
           : copyElements(clip.elements, view.width / 2 - x, view.height / 2 - y),
       );

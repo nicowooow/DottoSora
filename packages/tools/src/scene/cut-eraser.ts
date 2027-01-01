@@ -53,6 +53,7 @@ function asStroke(el: SceneElement): StrokeElement | null {
     return smooth ? { ...el, points: fillGaps(el.points, Math.max(0.5, el.size / 3)) } : el;
   }
   if (el.type === "text" || el.type === "image" || el.type === "area") return null;
+  if (el.shadow || el.glow) return null; // un trazo no los tiene: los perdería
   if (el.fill || !el.stroke || el.dash || (el.type === "line" && el.arrow)) return null;
   const corners = outline(toCurve(el) ?? el);
   const step = Math.max(0.5, el.strokeWidth / 3);

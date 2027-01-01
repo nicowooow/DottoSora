@@ -57,10 +57,11 @@ export async function exportImage(project: Project, options: ImageOptions): Prom
   );
 }
 
-export function exportSvg(
+export async function exportSvg(
   project: Exclude<Project, { mode: "pixel-art" }>,
   { transparent, frame }: Pick<ImageOptions, "transparent" | "frame">,
 ) {
+  await loadProjectImages(project);
   const doc = toSceneDoc(project);
   const { inside, area } = frameArea(project, frame);
   return sceneToSvg(doc, area, transparent ? null : doc.background, inside);

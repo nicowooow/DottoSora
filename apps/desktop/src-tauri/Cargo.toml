@@ -31,7 +31,9 @@ tauri = { version = "2.12.5", features = [] }
 tauri-plugin-log = "2"   # muestra logs en la terminal mientras desarrollas
 
 # El reconocedor de letra manuscrita que ya trae Windows (handwriting.rs) y
-# qué hay conectado (tablet.rs)
+# qué hay conectado (tablet.rs). webview2-com: las capturas (capture.rs); la misma
+# versión que usa tauri
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62", features = ["Foundation_Collections", "UI_Input_Inking", "Win32_Foundation", "Win32_UI_Input"] }
 windows-collections = "0.3"
+webview2-com = "0.39"

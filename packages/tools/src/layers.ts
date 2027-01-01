@@ -291,6 +291,17 @@ export function createLayers<Content>(
       commit(editor.doc().layers.with(index, { ...layer, content: change(layer.content) }));
     },
 
+    /** Lo mismo en todas, como un solo paso de deshacer. La que no cambie devuelve su mismo contenido */
+    editAll(change: (content: Content, id: string) => Content) {
+      editor.settle();
+      const { layers } = editor.doc();
+      const next = layers.map((l) => {
+        const content = change(l.content, l.id);
+        return content === l.content ? l : { ...l, content };
+      });
+      if (next.some((l, i) => l !== layers[i])) commit(next);
+    },
+
     add(name?: string) {
       editor.settle();
       const { layers } = editor.doc();

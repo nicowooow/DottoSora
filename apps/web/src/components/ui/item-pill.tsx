@@ -31,6 +31,7 @@ export const ItemPill = ({
         onClick={item.tool}
         title={item.title}
         aria-label={item.title}
+        aria-busy={item.busy}
         className=" p-1 rounded-full cursor-pointer opacity-80  size-10 flex items-center justify-center parent-clic-btn"
       >
         <UseSvg

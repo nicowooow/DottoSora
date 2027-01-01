@@ -17,6 +17,7 @@ export default function SelectionBar({
   objects,
   pixels,
   onCopy,
+  onSavePiece,
   onRemove,
 }: {
   editor: Editor;
@@ -24,6 +25,7 @@ export default function SelectionBar({
   /** En Pixel Art, en vez de objects. No hay nada que bloquear */
   pixels: PixelObjects | null;
   onCopy: () => void;
+  onSavePiece: () => void;
   onRemove: () => void;
 }) {
   const chosen = objects ?? pixels;
@@ -67,6 +69,7 @@ export default function SelectionBar({
         />
       )}
       <BarButton icon="copy" label="Duplicar" shortcut={shortcutLabel(keys.duplicate)} onClick={chosen.duplicate} />
+      <BarButton icon="bookmark-plus" label="Guardar en Mis piezas" onClick={onSavePiece} />
       <BarButton icon="trash-2" label="Eliminar" shortcut="Supr" disabled={locked} onClick={onRemove} />
       <Separator />
       <BarButton

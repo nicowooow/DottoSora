@@ -5,9 +5,12 @@ import type { Color, Rect } from "@dottosora/core";
 import { arrowsToSvgPath, dashOf, gradientLine, shapeToSvgPath } from "@dottosora/vector";
 import type { SceneLayer, SceneLayers } from "./layer-actions";
 import {
-  centerOf, isRotated, TEXT_LINE_HEIGHT,
-  type SceneElement, type ShapeElement, type TextElement,
+  centerOf, isRotated, paintedBounds,
+  type ImageElement, type SceneElement, type ShapeElement, type TextElement,
 } from "./elements";
+import { effectPasses, effectsOf } from "./effects";
+import { wholeBox } from "./image-crop";
+import { layoutText, type TextLook } from "./text-layout";
 
 /** Los valores van entre comillas: "<" o una comilla en un texto romperían el archivo */
 const escape = (text: string) =>
@@ -70,6 +73,27 @@ function layerToSvg(layer: SceneLayer, base: SceneLayer | null): string[] {
 }
 
 function elementToSvg(el: SceneElement): string {
+  const passes = effectPasses(effectsOf(el));
+  if (passes.length === 0) return plainToSvg(el);
+  const id = `efecto-${el.id}`;
+  const { x, y, width, height } = paintedBounds(el);
+  const effects = passes.map(({ color, blur, dx, dy }, i) =>
+    tag("feGaussianBlur", { in: "SourceAlpha", stdDeviation: blur / 2 }) +
+    tag("feOffset", { dx, dy, result: `b${i}` }) +
+    tag("feFlood", { "flood-color": color }) +
+    tag("feComposite", { in2: `b${i}`, operator: "in", result: `e${i}` }),
+  );
+  const merge = [...passes.map((_, i) => `e${i}`), "SourceGraphic"].map((name) => tag("feMergeNode", { in: name }));
+  const filter = tag(
+    "filter",
+    { id, filterUnits: "userSpaceOnUse", x, y, width, height, "color-interpolation-filters": "sRGB" },
+    effects.join("") + tag("feMerge", {}, merge.join("")),
+  );
+  // Por fuera del giro: la sombra cae siempre hacia el mismo lado
+  return filter + tag("g", { filter: `url(#${id})` }, plainToSvg(el));
+}
+
+function plainToSvg(el: SceneElement): string {
   const opacity = el.opacity === 1 ? undefined : el.opacity;
   switch (el.type) {
     case "stroke": {
@@ -95,18 +119,8 @@ function elementToSvg(el: SceneElement): string {
     }
     case "text":
       return textToSvg(el, opacity);
-    case "image": {
-      const { x, y, width, height, flipX, flipY } = el;
-      const cx = x + width / 2, cy = y + height / 2;
-      const flip = (flipX || flipY) &&
-        ` translate(${cx} ${cy}) scale(${flipX ? -1 : 1} ${flipY ? -1 : 1}) translate(${-cx} ${-cy})`;
-      return tag("image", {
-        x, y, width, height, opacity,
-        href: el.src,
-        preserveAspectRatio: "none",
-        transform: `${turn(el) ?? ""}${flip || ""}` || undefined,
-      });
-    }
+    case "image":
+      return imageToSvg(el, opacity);
     default:
       return shapeToSvg(el, opacity);
   }
@@ -118,25 +132,47 @@ const turn = (el: SceneElement) => {
   return `rotate(${el.rotation} ${x} ${y})`;
 };
 
+function imageToSvg(el: ImageElement, opacity: number | undefined) {
+  const { flipX, flipY, radius = 0 } = el;
+  const { x, y } = centerOf(el);
+  const flip = (flipX || flipY) &&
+    ` translate(${x} ${y}) scale(${flipX ? -1 : 1} ${flipY ? -1 : 1}) translate(${-x} ${-y})`;
+  const transform = `${turn(el) ?? ""}${flip || ""}` || undefined;
+  // El volteo ya va en transform
+  const image = { ...wholeBox({ ...el, flipX: false, flipY: false }), href: el.src, preserveAspectRatio: "none" };
+  if (!radius && !el.crop) return tag("image", { ...image, opacity, transform });
+  const id = `recorte-${el.id}`;
+  const { width, height } = el;
+  const rx = Math.min(radius, width / 2, height / 2);
+  const clip = tag("clipPath", { id }, tag("rect", { x: el.x, y: el.y, width, height, rx }));
+  return clip + tag("g", { opacity, transform }, tag("g", { "clip-path": `url(#${id})` }, tag("image", image)));
+}
+
+const fontOf = (look: TextLook) => ({
+  "font-family": `'${look.font ?? "VictorMono"}', monospace`,
+  "font-size": look.size,
+  "font-weight": look.bold && "bold",
+  "font-style": look.italic && "italic",
+});
+
 function textToSvg(el: TextElement, opacity: number | undefined) {
-  const lines = el.text
-    .split("\n")
-    .map((line, i) => tag("tspan", { x: el.x, y: el.y + i * el.size * TEXT_LINE_HEIGHT }, escape(line) || " "));
-  return tag(
-    "text",
-    {
-      fill: el.color,
-      "font-family": `'${el.font ?? "VictorMono"}', monospace`,
-      "font-size": el.size,
-      "font-weight": el.bold && "bold",
-      "font-style": el.italic && "italic",
-      "dominant-baseline": "text-before-edge",
-      "xml:space": "preserve",
-      transform: turn(el),
-      opacity,
-    },
-    lines.join(""),
-  );
+  const { parts } = layoutText(el);
+  const at = (part: (typeof parts)[number]) => ({ x: el.x + part.x, y: el.y + part.baseline });
+  const common = { transform: turn(el), opacity };
+  if (parts.every((part) => "text" in part)) {
+    const pieces = parts.map((part) =>
+      tag("tspan", { ...at(part), fill: part.look.color, ...fontOf(part.look) }, escape("text" in part ? part.text : "")),
+    );
+    return tag("text", { "xml:space": "preserve", ...common }, pieces.join(""));
+  }
+  const pieces = parts.map((part) => {
+    const { x, y } = at(part);
+    return "text" in part
+      ? tag("text", { x, y, ...fontOf(part.look), "xml:space": "preserve" }, escape(part.text))
+      : tag("g", { transform: `translate(${x} ${y}) scale(${part.look.size / 1000})` }, part.formula.markup);
+  });
+  // color: MathJax pinta con "currentColor"
+  return tag("g", { fill: el.color, color: el.color, ...common }, pieces.join(""));
 }
 
 function shapeToSvg(el: ShapeElement, opacity: number | undefined) {

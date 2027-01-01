@@ -26,7 +26,7 @@ Marca con `[x]` lo que se vaya terminando.
 - [ ] Importar imágenes arrastrándolas al lienzo.
 - [x] **Exportar SVG** en Vectorial. La textura del lápiz y la tiza sale lisa.
 - [x] **Opciones al exportar PNG**: escala (x2, x4...) y fondo transparente.
-- [x] Exportar solo lo seleccionado, solo lo dibujado, una zona marcada a mano o algunas capas, con el margen que se quiera; en PNG, JPG, WebP, SVG o proyecto.
+- [x] Exportar solo lo seleccionado, solo lo dibujado, una zona marcada a mano o algunas capas, con el margen que se quiera; en PNG, JPG, WebP, PDF, SVG o proyecto.
 - [ ] **Guardado automático** en la lista de dibujos. Hoy el dibujo abierto sobrevive a refrescar, pero en la lista solo entra al guardar.
 
 ## 3. Mejorar lo que ya hay
@@ -56,9 +56,11 @@ Marca con `[x]` lo que se vaya terminando.
 ### Texto
 - [x] Negrita y cursiva.
 - [x] Fuentes propias: subidas o instaladas en el equipo.
+- [x] Fórmulas en LaTeX, también desde la IA.
 - [x] Pasar a texto lo escrito a mano. Solo en la app de Windows: usa su reconocedor, sin internet.
 - [ ] Pasar a texto en la web, Mac y Linux: el navegador no trae nada para eso, haría falta un modelo aparte.
-- [ ] Alineación y separación entre líneas.
+- [x] Alineación, separación entre líneas y ancho máximo.
+- [x] Partes con otro color, grosor o tamaño.
 
 ### Pixel Art
 - [ ] Editar e importar paletas.

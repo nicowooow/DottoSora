@@ -12,6 +12,7 @@ type App = {
   unsaved: boolean;
   openProject: (project: Project) => void;
   save: () => Promise<void>;
+  saveName: (name: string) => Promise<void>;
 };
 type OpenDrawing = { id: string; editor: Editor; layers: Layers };
 
@@ -26,7 +27,7 @@ export const setOpenDrawing = (next: OpenDrawing | null) => {
 };
 
 /** Espera a que React aplique un cambio */
-async function until(ready: () => boolean, problem: string) {
+export async function until(ready: () => boolean, problem: string) {
   const end = Date.now() + 5000;
   while (!ready()) {
     if (Date.now() > end) throw new ToolError(problem);
@@ -39,22 +40,42 @@ export function getApp(): App {
   return app;
 }
 
-/** El dibujo abierto, en pantalla. Si no se está viendo, va a él */
-export async function getDrawing() {
+/** id: el que la IA cree que está abierto. Si no es ese, falla sin tocar nada */
+export function openProject(id?: unknown): Project {
   const { project } = getApp();
   if (!project) {
     throw new ToolError("No hay ningún dibujo abierto. Usa open_drawing o create_drawing.");
   }
+  if (id != null && id !== project.id) {
+    throw new ToolError(
+      `El dibujo abierto ahora es «${project.name}» (${project.id}), no ${String(id)}. No se ha hecho nada. Ábrelo antes con open_drawing.`,
+    );
+  }
+  return project;
+}
+
+/** El dibujo abierto, en pantalla. Si no se está viendo, va a él */
+export async function getDrawing(id?: unknown) {
+  const project = openProject(id);
   navigate(`/${project.mode}`);
   await until(() => drawing?.id === project.id, "El dibujo no se abrió.");
-  const { editor, layers } = drawing!;
+  const opened = drawing!;
+  const { editor, layers } = opened;
   const current = (): Project => ({
     ...getApp().project!,
     // Del editor, y no del proyecto: lo recién dibujado tarda un momento en llegar
     ...({ layers: layers.contents(), content: undefined } as Partial<Project>),
     sheet: { ...project.sheet, color: layers.state().background },
   }) as Project;
-  return { editor, layers, project: current() };
+  return {
+    editor,
+    layers,
+    project: current(),
+    /** Llamar después de esperar a algo: la persona pudo abrir otro mientras tanto */
+    check() {
+      if (drawing !== opened) throw new ToolError("La persona ha cambiado de dibujo mientras tanto. No se ha hecho nada.");
+    },
+  };
 }
 
 export async function show(project: Project) {

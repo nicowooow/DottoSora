@@ -201,7 +201,7 @@ export default function DrawingSurface({
               e.currentTarget.blur();
             }
           }}
-          className="fixed z-10 m-0 p-0 bg-transparent outline-1 outline-dashed outline-glow leading-[1.2] whitespace-pre [field-sizing:content] min-w-[1ch]"
+          className="fixed z-10 m-0 p-0 bg-transparent outline-1 outline-dashed outline-glow [field-sizing:content] min-w-[1ch] resize-none overflow-hidden"
           style={{
             left: textAt.x,
             top: textAt.y,
@@ -210,6 +210,12 @@ export default function DrawingSurface({
             fontWeight: textRequest.bold ? "bold" : "normal",
             fontStyle: textRequest.italic ? "italic" : "normal",
             fontSize: textRequest.size * editor.view().scale,
+            lineHeight: textRequest.lineHeight,
+            textAlign: textRequest.align,
+            // El código de una fórmula se ve seguido: donde salta lo dice el resultado
+            ...(textRequest.maxWidth && !textRequest.latex
+              ? { width: textRequest.maxWidth * editor.view().scale, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }
+              : { whiteSpace: "pre" }),
           }}
         />
       )}

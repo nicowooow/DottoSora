@@ -62,6 +62,23 @@ export type ToolSettings = {
   font: string;
   bold: boolean;
   italic: boolean;
+  /** Lo escrito son fórmulas en LaTeX */
+  latex: boolean;
+  textAlign: "left" | "center" | "right";
+  /** Al llegar a este ancho salta de línea. 0 = nunca */
+  maxWidth: number;
+  /** Alto de cada línea, en tamaños de letra */
+  lineHeight: number;
+  // --- sombra y brillo ---
+  shadow: boolean;
+  shadowColor: Color;
+  shadowBlur: number;
+  shadowX: number;
+  shadowY: number;
+  /** Como un neón */
+  glow: boolean;
+  glowColor: Color;
+  glowBlur: number;
   // --- relleno ---
   /** area = la zona cerrada donde se pulsa · fill = el elemento entero */
   fillTarget: "area" | "fill" | "stroke" | "background";
@@ -131,6 +148,18 @@ export const DEFAULTS: ToolSettings = {
   font: TEXT_FONTS[0],
   bold: false,
   italic: false,
+  latex: false,
+  textAlign: "left",
+  maxWidth: 0,
+  lineHeight: 1.2,
+  shadow: false,
+  shadowColor: "#000000",
+  shadowBlur: 12,
+  shadowX: 6,
+  shadowY: 6,
+  glow: false,
+  glowColor: "#5fe6f0",
+  glowBlur: 24,
   fillTarget: "area",
   gap: 24,
   contiguous: true,
@@ -175,6 +204,14 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
       return filled && s.gradient !== "none";
     case "gradientAngle":
       return filled && s.gradient === "linear";
+    case "shadowColor":
+    case "shadowBlur":
+    case "shadowX":
+    case "shadowY":
+      return s.shadow;
+    case "glowColor":
+    case "glowBlur":
+      return s.glow;
     case "gap":
       return s.fillTarget === "area";
     case "pixelPerfect":
@@ -208,8 +245,11 @@ export function isSettingUsed(key: keyof ToolSettings, s: ToolSettings): boolean
 const FREEHAND: (keyof ToolSettings)[] = [
   "size", "opacity", "mirror", "thinning", "taper", "smoothing", "streamline", "forms", "writing",
 ];
+export const EFFECTS: (keyof ToolSettings)[] = [
+  "shadow", "shadowColor", "shadowBlur", "shadowX", "shadowY", "glow", "glowColor", "glowBlur",
+];
 const SHAPE: (keyof ToolSettings)[] = [
-  "shapeMode", "fillColor", "gradient", "gradientColor", "gradientAngle", "size", "opacity", "dash",
+  "shapeMode", "fillColor", "gradient", "gradientColor", "gradientAngle", "size", "opacity", "dash", ...EFFECTS,
 ];
 
 /**
@@ -250,11 +290,11 @@ export const sceneSetups = (eraser: "stroke" | "element"): Record<string, ToolSe
   }),
   fill: setup(["fillTarget", "gap"]),
   eyedropper: setup(["returnToPrevious"]),
-  line: setup(["arrow", "size", "opacity", "dash", "round"]),
+  line: setup(["arrow", "size", "opacity", "dash", "round", ...EFFECTS]),
   rect: setup([...SHAPE, "radius"]),
   ellipse: setup(SHAPE),
   polygon: setup(["sides", "starDepth", ...SHAPE, "round"]),
-  text: setup(["font", "fontSize", "bold", "italic", "opacity"]),
+  text: setup(["latex", "font", "fontSize", "bold", "italic", "textAlign", "maxWidth", "lineHeight", "opacity", ...EFFECTS]),
   bezier: setup([...SHAPE, "round"]),
   nodes: setup(["symmetric"]),
 });

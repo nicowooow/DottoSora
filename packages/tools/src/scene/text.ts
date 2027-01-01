@@ -1,9 +1,12 @@
 // Texto: clic para escribir, o sobre un texto que ya existe para editarlo.
 import type { Tool } from "../tool";
 import {
-  addElement, newId, removeElements, replaceElement, topElementAt,
+  addElement, newId, removeElements, replaceElement, TEXT_LINE_HEIGHT, topElementAt,
   type SceneDoc, type TextElement,
 } from "./elements";
+import { loadFormulas } from "./formula";
+import { moveSpans } from "./text-spans";
+import { textStyle } from "./text-style";
 
 export function createTextTool(): Tool<SceneDoc> {
   return {
@@ -20,15 +23,12 @@ export function createTextTool(): Tool<SceneDoc> {
         x: e.point.x,
         y: e.point.y,
         text: "",
-        size: style.fontSize,
-        font: style.font,
-        bold: style.bold,
-        italic: style.italic,
-        color: style.color,
-        opacity: style.opacity,
+        ...textStyle(style),
       };
       // Mientras se edita se esconde el original, para no verlo doble
       if (old) host.preview(removeElements(doc, new Set([old.id])));
+
+      if (base.latex) void loadFormulas(); // mientras se escribe
 
       host.editText({
         at: { x: base.x, y: base.y },
@@ -37,11 +37,15 @@ export function createTextTool(): Tool<SceneDoc> {
         font: base.font ?? "VictorMono",
         bold: base.bold ?? false,
         italic: base.italic ?? false,
+        latex: base.latex ?? false,
+        maxWidth: base.maxWidth ?? null,
+        align: base.align ?? "left",
+        lineHeight: base.lineHeight ?? TEXT_LINE_HEIGHT,
         color: base.color,
         done(text) {
           const now = host.doc();
           if (text === null || text === base.text) return host.preview(null);
-          const next = { ...base, text };
+          const next = { ...base, text, spans: moveSpans(base.spans, base.text, text) };
           if (old) {
             // Dejarlo vacío = borrarlo
             host.commit(text.trim() ? replaceElement(now, next) : removeElements(now, new Set([old.id])));

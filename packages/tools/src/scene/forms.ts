@@ -64,9 +64,9 @@ export function toForm(el: SceneElement, { geometry }: Form, style: FormStyle): 
     };
   }
   if (el.type === "rect" || el.type === "ellipse" || el.type === "bezier") {
-    const { id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient } = el;
+    const { id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient, shadow, glow } = el;
     return {
-      id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient,
+      id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient, shadow, glow,
       ...geometry,
     };
   }

@@ -6,11 +6,13 @@ import { SETTING_CONTROLS, settingChange } from "@/drawing/setting-controls";
 import { canReadHandwriting, readHandwriting } from "@/drawing/handwriting";
 import { useMaterials } from "@/materials/library";
 import { shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
+import { useBusy } from "@utils/use-busy";
 import DraftNumber from "../inputs/draft-number";
 import { Field } from "../forms/fields";
 import FormOptions from "../ui/form-options";
 import { Action, ActionRow } from "../ui/action";
 import SettingField from "./setting-field";
+import TextParts from "./text-parts";
 
 const ALIGN: { to: Align; label: string }[] = [
   { to: "left", label: "Izquierda" },
@@ -34,6 +36,8 @@ export default function ObjectPanel({
   textLook,
   onCopy,
   onPaste,
+  pasting,
+  onCrop,
 }: {
   editor: Editor;
   objects: Objects;
@@ -43,12 +47,16 @@ export default function ObjectPanel({
   textLook: Pick<ToolSettings, "font" | "bold" | "italic">;
   onCopy: () => void;
   onPaste: () => void;
+  pasting: boolean;
+  /** Marcar sobre el dibujo qué parte de la imagen se queda */
+  onCrop: () => void;
 }) {
   const { elements, bounds, locked, hidden, units, grouped, convertible, forms, keys, style } = useSyncExternalStore(
     editor.subscribe,
     objects.state,
   );
   const shortcuts = useShortcutKeys();
+  const [busy, run] = useBusy();
   const [unread, setUnread] = useState(false);
   const { project } = useProject();
   const brushes = useMaterials("brush", project?.mode);
@@ -64,7 +72,7 @@ export default function ObjectPanel({
         </p>
         <ActionRow>
           <Action title={shortcutLabel(shortcuts.selectAll)} onClick={objects.selectAll}>Elegir todo</Action>
-          <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+          <Action title="Ctrl+V" busy={pasting} onClick={onPaste}>Pegar</Action>
         </ActionRow>
         {showAll}
       </>
@@ -73,10 +81,13 @@ export default function ObjectPanel({
 
   const strokes = elements.filter((el): el is StrokeElement => el.type === "stroke" && !el.erase);
   const toText = async () => {
+    setUnread(false);
     const [text] = await readHandwriting(strokes).catch(() => []);
     setUnread(!text);
     if (text) objects.writingToText(strokes, text, textLook);
   };
+
+  const [only] = elements.length === 1 ? elements : [];
 
   const visibleKeys = keys.filter((key) => isSettingUsed(key, style));
 
@@ -92,7 +103,7 @@ export default function ObjectPanel({
         </Action>
         <Action onClick={objects.hide}>Ocultar</Action>
         <Action title={shortcutLabel(shortcuts.copy)} onClick={onCopy}>Copiar</Action>
-        <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+        <Action title="Ctrl+V" busy={pasting} onClick={onPaste}>Pegar</Action>
         <Action title={shortcutLabel(shortcuts.duplicate)} onClick={objects.duplicate}>Duplicar</Action>
         <Action title="Supr" onClick={objects.remove} disabled={locked}>Eliminar</Action>
         {units > 1 && <Action title={shortcutLabel(shortcuts.group)} onClick={objects.group}>Agrupar</Action>}
@@ -144,10 +155,22 @@ export default function ObjectPanel({
         {canReadHandwriting && strokes.length === elements.length && (
           <Field label="Escrito a mano" group>
             <ActionRow>
-              <Action onClick={() => void toText()}>Pasar a texto</Action>
+              <Action busy={busy} onClick={() => void run(toText)}>{busy ? "Leyendo…" : "Pasar a texto"}</Action>
             </ActionRow>
             {unread && <p role="status" className="text-sm text-muted">No se entiende qué pone.</p>}
           </Field>
+        )}
+
+        {only?.type === "image" && (
+          <Field label="Recortar" group>
+            <ActionRow>
+              <Action onClick={onCrop}>Marcar lo que se queda</Action>
+              {only.crop && <Action onClick={() => objects.crop(null)}>Quitar el recorte</Action>}
+            </ActionRow>
+          </Field>
+        )}
+        {only?.type === "text" && !only.latex && (
+          <TextParts key={only.id} text={only} onChange={objects.setSpan} />
         )}
 
         <SettingField

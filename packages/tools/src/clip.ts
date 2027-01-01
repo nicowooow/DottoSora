@@ -12,8 +12,8 @@ export type Clipboard = {
   selectAll: () => void;
   /** null = no hay nada elegido */
   copy: () => Clip | null;
-  /** false = es de otro tipo de dibujo */
-  paste: (clip: Clip) => boolean;
+  /** false = es de otro tipo de dibujo. center = en medio de lo que se ve, aunque el original esté a la vista */
+  paste: (clip: Clip, options?: { center?: boolean }) => boolean;
   duplicate: () => void;
   remove: () => void;
 };

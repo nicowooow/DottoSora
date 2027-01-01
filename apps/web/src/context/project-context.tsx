@@ -8,6 +8,7 @@ import {
   type ReactNode,
   type SetStateAction,
 } from "react";
+import type { Rect } from "@dottosora/core";
 import { isProject } from "@/project/presets";
 import type { GuidesShown, Project } from "@/project/types";
 import { saveProject, updateProject } from "@/storage/projects-db";
@@ -33,6 +34,8 @@ type IProjectContext = {
   saveName: (name?: string) => Promise<void>;
   /** Pone o quita cuadrícula y regla. Se guarda solo: no cuenta como cambio del dibujo */
   setGuides: (guides: GuidesShown) => void;
+  /** Dónde se ha dejado la vista. Como setGuides: se guarda solo */
+  setView: (view: Rect | undefined) => void;
   /** Manda el proyecto actual a la papelera, tal como está, y lo cierra */
   remove: () => Promise<void>;
   /** Cierra el proyecto (sin borrarlo): al volver a una ruta de dibujo sale el menú */
@@ -161,13 +164,19 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
     });
   };
 
-  const setGuides = (guides: GuidesShown) => {
+  /** Lo que se guarda solo, sin contar como cambio del dibujo */
+  const setAside = (change: Pick<Project, "guides"> | Pick<Project, "view">) => {
     if (!project) return;
-    const next = { ...project, guides };
-    setProject((current) => (current === project ? next : current && { ...current, guides }));
-    setSaved((current) => (current === project ? next : current && { ...current, guides }));
-    updateProject(project.id, { guides }).catch(() => {});
+    const next = { ...project, ...change };
+    // El mismo objeto en los dos si no había cambios. Si ya se abrió otro, no se toca
+    const apply = (current: Project | null) =>
+      current === project ? next : current?.id === project.id ? { ...current, ...change } : current;
+    setProject(apply);
+    setSaved(apply);
+    updateProject(project.id, change).catch(() => {});
   };
+  const setGuides = (guides: GuidesShown) => setAside({ guides });
+  const setView = (view: Rect | undefined) => setAside({ view });
 
   // "delete" es palabra reservada de JS: no vale como nombre de variable
   const remove = async () => {
@@ -200,6 +209,7 @@ export const ProjectProvider = ({ children }: { children: ReactNode }) => {
         save,
         saveName,
         setGuides,
+        setView,
         remove,
         close,
         leave,

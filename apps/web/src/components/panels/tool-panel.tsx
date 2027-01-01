@@ -73,7 +73,8 @@ export default function ToolPanel({
       {mode === "vectorial" && keys.includes("eraseBy") && settings.eraseBy === "path" && (
         <p className="text-sm text-muted">
           Corta trazos, líneas y contornos. Los textos, las imágenes y las
-          formas con relleno, flecha o línea discontinua no se pueden cortar.
+          formas con relleno, flecha, sombra, brillo o línea discontinua no se
+          pueden cortar.
         </p>
       )}
       {keys.includes("forms") && settings.forms !== "off" && (
@@ -86,6 +87,12 @@ export default function ToolPanel({
         <p className="text-sm text-muted">
           Pasar a texto lo escrito a mano solo funciona en la app de Windows: el
           navegador no sabe leerlo.
+        </p>
+      )}
+      {keys.includes("latex") && settings.latex && (
+        <p className="text-sm text-muted">
+          Escribe código LaTeX, como \frac{"{a}{b}"} o \sqrt{"{x}"}: una fórmula por línea. Para
+          mezclarlas con texto, ponlas entre $: «El área es $\pi r^2$». Haz clic en una para cambiarla.
         </p>
       )}
       {toolId === "nodes" && (

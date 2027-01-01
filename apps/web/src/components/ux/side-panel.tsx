@@ -4,10 +4,13 @@ import { dragHandleClass, dragPanel, resetPanel } from "@utils/drag-panel";
 
 export default function SidePanel({
   title,
+  closeKey = "S",
   onClose,
   children,
 }: {
   title: string;
+  /** El atajo que también lo cierra */
+  closeKey?: string;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -28,7 +31,7 @@ export default function SidePanel({
           <h2 className="font-silk text-sm">{title}</h2>
           <button
             type="button"
-            title="Cerrar (S o Esc)"
+            title={`Cerrar (${closeKey ? `${closeKey} o ` : ""}Esc)`}
             aria-label="Cerrar"
             onClick={onClose}
             className="cursor-pointer px-2 text-muted hover:text-fg"

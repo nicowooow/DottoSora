@@ -16,9 +16,9 @@ const mix = (a: Point, b: Point, t: number): Point => ({
 /** Rectángulo, elipse o línea → curva con el mismo aspecto. null = no se puede */
 export function toCurve(el: SceneElement): CurveElement | null {
   if (el.type !== "rect" && el.type !== "ellipse" && el.type !== "line") return null;
-  const { id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient } = el;
+  const { id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient, shadow, glow } = el;
   const base = {
-    id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient,
+    id, locked, hidden, group, fill, stroke, strokeWidth, opacity, dash, round, gradient, shadow, glow,
     type: "bezier" as const,
   };
   const corner = (x: number, y: number): BezierNode => ({ point: { x, y }, in: null, out: null });

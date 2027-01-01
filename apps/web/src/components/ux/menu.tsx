@@ -33,7 +33,7 @@ export default function Menu({
     <section className={` ${className}`}>
       {items.map((item) => (
         <ItemPill
-          className={currentOption == item.title || item.active ? "active" : ""}
+          className={`${currentOption == item.title || item.active ? "active" : ""} ${item.alert ? "alert" : ""}`}
           key={item.icon}
           item={item}
           pathSpray={pathSpray}

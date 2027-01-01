@@ -1,5 +1,6 @@
 // Ajustes de la herramienta → estilo de una forma (rectángulo, elipse, línea, pluma).
 import type { ToolStyle } from "../tool";
+import { effectStyle } from "./text-style";
 
 export function shapeStyle(style: ToolStyle) {
   const {
@@ -17,5 +18,6 @@ export function shapeStyle(style: ToolStyle) {
       }),
     ...(dash !== "solid" && { dash }),
     ...(round && { round }),
+    ...effectStyle(style),
   };
 }

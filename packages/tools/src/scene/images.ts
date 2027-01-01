@@ -23,7 +23,7 @@ export function loadImage(src: string): Promise<void> {
     promise = image.decode().then(
       () => {
         ready.set(src, image);
-        listeners.forEach((l) => l());
+        notifyLoaded();
       },
       () => {},
     );
@@ -34,6 +34,9 @@ export function loadImage(src: string): Promise<void> {
 
 /** Ya se tiene pintada: no hace falta esperar */
 export const rememberImage = (src: string, image: CanvasImageSource) => ready.set(src, image);
+
+/** Ha llegado algo que faltaba por pintar: una imagen, o MathJax (formula.ts) */
+export const notifyLoaded = () => listeners.forEach((l) => l());
 
 /** Avisa cada vez que llega una. Devuelve cómo dejar de escuchar */
 export function onImageLoad(listener: () => void) {

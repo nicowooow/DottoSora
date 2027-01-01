@@ -2,11 +2,11 @@
 // las puntas en @dottosora/canvas y las fuentes en el navegador.
 import { useSyncExternalStore } from "react";
 import { registerTip, removeTip } from "@dottosora/canvas";
-import { TEXT_FONTS } from "@dottosora/tools";
+import { forgetLayouts, TEXT_FONTS } from "@dottosora/tools";
 import type { Mode } from "@/project/types";
 import { deleteMaterial, listMaterials, saveMaterial } from "@/storage/projects-db";
 import { toCanvas } from "./read-files";
-import type { FontMaterial, Material, MaterialKind } from "./types";
+import type { FontMaterial, Material, MaterialKind, PieceMaterial } from "./types";
 
 let materials: Material[] = [];
 const listeners = new Set<() => void>();
@@ -24,6 +24,7 @@ async function prepare(m: Material) {
     const face = new FontFace(m.family, await m.file.arrayBuffer());
     await face.load(); // falla si no es una fuente
     document.fonts.add(face);
+    forgetLayouts();
     faces.set(m.id, face);
   }
 }
@@ -65,6 +66,7 @@ function release(id: string) {
   removeTip(id);
   const face = faces.get(id);
   if (face) document.fonts.delete(face);
+  forgetLayouts();
   faces.delete(id);
   const url = urls.get(id);
   if (url) URL.revokeObjectURL(url);
@@ -97,11 +99,25 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Una pieza de celdas solo cabe en Pixel Art, y las demás, en Canvas y Vectorial */
+const isFor = (m: Material, mode: Mode | undefined) =>
+  m.kind === "piece"
+    ? (m.clip.kind === "pixels") === (mode === "pixel-art")
+    : m.mode === "all" || m.mode === mode;
+
+/** Las letras que ha subido el usuario y valen en ese modo */
+export const ownFonts = (mode: Mode) =>
+  materials.filter((m): m is FontMaterial => m.kind === "font" && isFor(m, mode));
+
+/** Las piezas que ha guardado y valen en ese modo */
+export const ownPieces = (mode: Mode) =>
+  materials.filter((m): m is PieceMaterial => m.kind === "piece" && isFor(m, mode));
+
 /** Los de ese tipo que valen en ese modo */
 export function useMaterials<K extends MaterialKind>(kind: K, mode: Mode | undefined) {
   const all = useSyncExternalStore(subscribe, () => materials);
   return all.filter(
     (m): m is Extract<Material, { kind: K }> =>
-      m.kind === kind && (m.mode === "all" || m.mode === mode),
+      m.kind === kind && isFor(m, mode),
   );
 }

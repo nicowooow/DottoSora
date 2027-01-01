@@ -92,7 +92,10 @@ export function createProjectEditor(
     ctx.restore();
   };
 
-  const common = { sheet, style, fit, ...callbacks };
+  // Un .json de fuera puede traer cualquier cosa
+  const { view } = project;
+  const start = view && view.width > 0 && view.height > 0 ? view : undefined;
+  const common = { sheet, style, fit, start, ...callbacks };
 
   if (project.mode === "pixel-art") {
     // En Pixel Art no hay elementos sueltos, solo celdas

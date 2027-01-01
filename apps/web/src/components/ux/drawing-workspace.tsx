@@ -1,13 +1,16 @@
 // Un dibujo abierto: cabecera + lienzo + menú de herramientas, unidos por el editor.
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Rect } from "@dottosora/core";
-import type { Clip, EditorPointer, FormSuggestion, TextRequest, ToolSettings } from "@dottosora/tools";
+import {
+  formulaError, type Clip, type EditorPointer, type FormSuggestion, type TextRequest, type ToolSettings,
+} from "@dottosora/tools";
 import Header from "@components/layout/header";
 import DrawingColorPicker from "@components/inputs/color-picker/drawing-color-picker";
 import ExportPanel from "@components/panels/export-panel";
 import ImportPanel, { type ImageImport } from "@components/panels/import-panel";
 import LayersPanel from "@components/panels/layers-panel";
 import ObjectPanel from "@components/panels/object-panel";
+import PiecesPanel from "@components/panels/pieces-panel";
 import PixelPanel from "@components/panels/pixel-panel";
 import ToolPanel from "@components/panels/tool-panel";
 import { useProject } from "@/context/project-context";
@@ -19,7 +22,9 @@ import {
 import { imageToCells, readImage, textToCells } from "@/drawing/external-content";
 import { createProjectEditor } from "@/drawing/create-project-editor";
 import { RULER_SIZE } from "@/drawing/guides";
-import { ACTIONS, useShortcutKeys } from "@/settings/shortcuts";
+import { savePiece } from "@/materials/pieces";
+import type { PieceMaterial } from "@/materials/types";
+import { ACTIONS, shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
 import { loadLastUsed, saveLastUsed } from "@/settings/last-used";
 import { loadToolSettings, saveToolSettings, toolSetups } from "@/settings/tool-settings";
 import { PIXEL_MAX_SIZE } from "@/drawing/setting-controls";
@@ -28,6 +33,7 @@ import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
 import { sheetSize } from "@/project/sheet";
 import type { Project } from "@/project/types";
 import { isTyping, useShortcuts } from "@utils/select-shortcut";
+import { useBusy } from "@utils/use-busy";
 import { useEscape } from "@utils/use-escape";
 import { usePanelSize } from "@utils/use-panel-size";
 import Dialog from "./dialog";
@@ -45,6 +51,8 @@ const DEFAULT_COLOR = "#5FE6F0";
 /** Lo que se ve el aviso de "Grosor: 12", en ms */
 const NOTICE_MS = 1200;
 const LONG_NOTICE_MS = 6000;
+/** Sin mover la vista este rato, se apunta dónde está, en ms */
+const VIEW_MS = 300;
 
 const LAYERS_KEY = "dottosora:layers-panel";
 const LAYERS_SIZE_KEY = "dottosora:layers-size";
@@ -72,7 +80,7 @@ export default function DrawingWorkspace({
   toolIds: ToolId[];
   onOpenMenu: () => void;
 }) {
-  const { setProject, setGuides } = useProject();
+  const { setProject, setGuides, setView } = useProject();
   const [lastUsed] = useState(() =>
     loadLastUsed(project.mode, toolIds, { tool: "pencil", color: DEFAULT_COLOR }),
   );
@@ -82,6 +90,8 @@ export default function DrawingWorkspace({
   const [lender, setLender] = useState<ActiveTool | null>(null);
   const toolId = tool.current;
   const [panelOpen, setPanelOpen] = useState(false);
+  /** Mis piezas. En el mismo sitio que los ajustes: se ve uno u otro */
+  const [piecesOpen, setPiecesOpen] = useState(false);
   const setToolId = (id: ToolId | null) => {
     setLender(null); // elegida a propósito: se queda
     if (id === toolId) return;
@@ -123,6 +133,8 @@ export default function DrawingWorkspace({
     /** Marcándola ahora: la ventana se aparta, sin perder lo elegido */
     picking?: boolean;
   } | null>(null);
+  /** Marcando lo que se queda de la imagen elegida */
+  const [cropping, setCropping] = useState(false);
   const [colorOpen, setColorOpen] = useState(false);
   const [textRequest, setTextRequest] = useState<TextRequest | null>(null);
 
@@ -150,7 +162,17 @@ export default function DrawingWorkspace({
     createProjectEditor(project, style, {
       onChange: (update) => setProject((p) => p && update(p)),
       onPickColor: setColor,
-      onEditText: setTextRequest,
+      onEditText: (request) =>
+        setTextRequest({
+          ...request,
+          done: (text) => {
+            request.done(text);
+            if (!request.latex || !text?.trim()) return;
+            void formulaError(text).then(
+              (error) => error && notify(`La fórmula tiene un error: ${error}`, LONG_NOTICE_MS),
+            );
+          },
+        }),
       onSuggest: setSuggestion,
       onBlocked: (reason) => notify(reason),
       onToolDone: () =>
@@ -159,6 +181,33 @@ export default function DrawingWorkspace({
         ),
     }),
   );
+  // Dónde se deja la vista: para volver a abrirlo ahí y para su miniatura
+  const setViewRef = useRef(setView);
+  useEffect(() => {
+    setViewRef.current = setView;
+  });
+  useEffect(() => {
+    let last = editor.place();
+    let timer = 0;
+    const keep = () => {
+      timer = 0;
+      const next = editor.place();
+      if (next === last) return;
+      if (next && last && (["x", "y", "width", "height"] as const).every((k) => next[k] === last![k])) return;
+      last = next;
+      setViewRef.current(next ?? undefined);
+    };
+    const stop = editor.subscribe(() => {
+      clearTimeout(timer);
+      timer = window.setTimeout(keep, VIEW_MS);
+    });
+    return () => {
+      stop();
+      if (!timer) return;
+      clearTimeout(timer);
+      keep(); // se cierra justo después de moverla
+    };
+  }, [editor]);
   // Para que una IA pueda dibujar en él (MCP)
   useEffect(() => {
     setOpenDrawing({ id: project.id, editor, layers });
@@ -228,8 +277,21 @@ export default function DrawingWorkspace({
   const cut = () => {
     if (copy()) chosen?.remove();
   };
+  const [pasting, runPaste] = useBusy();
+  /** De uno en uno: si tarda, avisa, y volver a pulsar no lo pega otra vez */
+  const paste = (read: () => Promise<External | null>) =>
+    runPaste(async () => {
+      const text = "Pegando…";
+      const slow = setTimeout(() => notify(text, 60_000), 300);
+      try {
+        await pasteContent(await read());
+      } finally {
+        clearTimeout(slow);
+        setNotice((current) => (current === text ? null : current));
+      }
+    });
   /** content = lo que tiene el portapapeles del sistema */
-  const paste = async (content: External | null) => {
+  const pasteContent = async (content: External | null) => {
     const reason = layers.blocked();
     if (reason) return notify(reason);
     const clip = getClip();
@@ -272,8 +334,27 @@ export default function DrawingWorkspace({
     if (image) objects?.addImage(image, { original });
     if (cells) pixels?.paste({ kind: "pixels", cells });
   };
+  // ---------- Mis piezas ----------
+  const keepPiece = async () => {
+    const clip = chosen?.copy();
+    if (!clip) return notify("Elige antes lo que quieres guardar");
+    try {
+      const name = await savePiece({ clip, background: layers.state().background });
+      setPanelOpen(false);
+      setPiecesOpen(true); // ahí se le cambia el nombre
+      notify(`Guardada: ${name}`);
+    } catch {
+      notify("No se pudo guardar la pieza");
+    }
+  };
+  const putPiece = ({ clip }: PieceMaterial) => {
+    const reason = layers.blocked();
+    if (reason) return notify(reason);
+    switchToSelect();
+    chosen?.paste(clip, { center: true });
+  };
   /** Con el botón no llega el evento "paste": hay que pedir permiso para leer */
-  const pasteFromButton = async () => paste(await readSystem());
+  const pasteFromButton = () => paste(readSystem);
 
   // Ctrl+V. Con el evento, y no como atajo, el navegador da lo copiado sin pedir permiso
   useEffect(() => {
@@ -281,7 +362,8 @@ export default function DrawingWorkspace({
     const onPaste = (e: ClipboardEvent) => {
       if (isBusy(e) || !e.clipboardData) return;
       e.preventDefault();
-      void paste(readTransfer(e.clipboardData));
+      const content = readTransfer(e.clipboardData);
+      void paste(async () => content);
     };
     window.addEventListener("paste", onPaste);
     // Copiar un texto de un campo también cambia el portapapeles
@@ -330,8 +412,10 @@ export default function DrawingWorkspace({
   // suelta la herramienta y abre el menú
   useEscape(() => {
     if (files?.picking) return setFiles({ ...files, picking: false });
+    if (cropping) return setCropping(false);
     if (colorOpen) return setColorOpen(false);
     if (panelOpen) return setPanelOpen(false);
+    if (piecesOpen) return setPiecesOpen(false);
     if (editor.cancel()) return giveBackIfEmpty();
     if (toolId) setToolId(null);
     else onOpenMenu();
@@ -350,12 +434,20 @@ export default function DrawingWorkspace({
       }
     >
       <Header
-        className="opacity-40 hover:opacity-100 "
+        onNotice={notify}
         editor={editor}
         layers={layers}
         layersOn={layersOpen}
         onToggleLayers={toggleLayers}
-        onToggleToolPanel={() => setPanelOpen((open) => !open)}
+        onToggleToolPanel={() => {
+          setPiecesOpen(false);
+          setPanelOpen((open) => !open);
+        }}
+        piecesOn={piecesOpen}
+        onTogglePieces={() => {
+          setPanelOpen(false);
+          setPiecesOpen((open) => !open);
+        }}
         gridOn={grid}
         onToggleGrid={() => setGuides({ grid: !grid, ruler })}
         rulerOn={ruler}
@@ -408,15 +500,29 @@ export default function DrawingWorkspace({
             editor={editor}
             sheet={sheetSize(project)}
             wholeCells={project.mode === "pixel-art"}
+            hint="Arrastra sobre lo que quieres exportar"
             onPick={(zone) => setFiles({ ...files, zone, picking: false })}
           />
         )}
-        {(toolId === "select" || toolId === "lasso") && !files?.picking && (
+        {cropping && objects && (
+          <ZonePicker
+            editor={editor}
+            sheet={null} // una imagen puede salirse de la hoja
+            wholeCells={false}
+            hint="Arrastra sobre la parte de la imagen que se queda"
+            onPick={(zone) => {
+              objects.crop(zone);
+              setCropping(false);
+            }}
+          />
+        )}
+        {(toolId === "select" || toolId === "lasso") && !files?.picking && !cropping && (
           <SelectionBar
             editor={editor}
             objects={objects}
             pixels={pixels}
             onCopy={copy}
+            onSavePiece={() => void keepPiece()}
             onRemove={() => {
               chosen?.remove();
               giveBackIfEmpty();
@@ -453,6 +559,8 @@ export default function DrawingWorkspace({
                 textLook={{ ...setups.text!.initial, ...settings.text }}
                 onCopy={copy}
                 onPaste={() => void pasteFromButton()}
+                pasting={pasting}
+                onCrop={() => setCropping(true)}
               />
             )}
             {pixels && (toolId === "select" || toolId === "lasso") && (
@@ -462,6 +570,7 @@ export default function DrawingWorkspace({
                 color={color}
                 onCopy={copy}
                 onPaste={() => void pasteFromButton()}
+                pasting={pasting}
               />
             )}
             <ToolPanel
@@ -472,6 +581,11 @@ export default function DrawingWorkspace({
               onChange={(next) => toolId && changeSettings(toolId, next)}
               onFitView={() => editor.fitView()}
             />
+          </SidePanel>
+        )}
+        {piecesOpen && (
+          <SidePanel title="Mis piezas" closeKey={shortcutLabel(keys.pieces)} onClose={() => setPiecesOpen(false)}>
+            <PiecesPanel mode={project.mode} onPut={putPiece} onKeep={keepPiece} />
           </SidePanel>
         )}
         {suggestion && (

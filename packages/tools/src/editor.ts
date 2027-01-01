@@ -21,6 +21,8 @@ export type EditorOptions<Doc> = {
   tools: Record<string, Tool<Doc>>;
   /** Zoom y posición iniciales; se recalcula hasta que el usuario mueva la vista */
   fit: (size: Size) => View;
+  /** Lo que se veía al dejarlo: se abre ahí en vez de con fit */
+  start?: Rect;
   draw: (ctx: CanvasRenderingContext2D, doc: Doc, view: View, size: Size) => void;
   onChange: (doc: Doc) => void;
   onPickColor: (color: string) => void;
@@ -66,6 +68,8 @@ export type Editor = {
   view: () => View;
   /** La parte del dibujo que se ve */
   visible: () => Rect;
+  /** Dónde se ha dejado la vista. null = sin mover: la inicial */
+  place: () => Rect | null;
   cursor: () => string;
   /** Avisa cuando hay que repintar. Devuelve cómo dejar de escuchar */
   subscribe: (listener: () => void) => () => void;
@@ -89,6 +93,23 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
   let size: Size = { width: 1, height: 1 };
   let view: View = { x: 0, y: 0, scale: 1 };
   let viewTouched = false;
+  let start = options.start ?? null;
+  /** Donde se dejó, centrado (la ventana puede medir otra cosa), o la inicial */
+  const firstView = (): View => {
+    if (!start) return options.fit(size);
+    const scale = Math.max(MIN_SCALE, Math.min(MAX_SCALE, size.width / start.width, size.height / start.height));
+    return {
+      scale,
+      x: size.width / 2 - (start.x + start.width / 2) * scale,
+      y: size.height / 2 - (start.y + start.height / 2) * scale,
+    };
+  };
+  const visible = (): Rect => ({
+    x: -view.x / view.scale,
+    y: -view.y / view.scale,
+    width: size.width / view.scale,
+    height: size.height / view.scale,
+  });
   let pressed = false;
   let lastGroup: { name: string; time: number } | null = null;
   const listeners = new Set<() => void>();
@@ -212,12 +233,13 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
     },
     fitView() {
       viewTouched = false;
-      view = options.fit(size);
+      start = null;
+      view = firstView();
       redraw();
     },
     resize(next) {
       size = next;
-      if (!viewTouched) view = options.fit(size);
+      if (!viewTouched) view = firstView();
       redraw();
     },
     paint(ctx) {
@@ -231,12 +253,8 @@ export function createEditor<Doc>(options: EditorOptions<Doc>): DocEditor<Doc> {
     },
     toScreen: (p) => ({ x: p.x * view.scale + view.x, y: p.y * view.scale + view.y }),
     view: () => view,
-    visible: () => ({
-      x: -view.x / view.scale,
-      y: -view.y / view.scale,
-      width: size.width / view.scale,
-      height: size.height / view.scale,
-    }),
+    visible,
+    place: () => (viewTouched ? visible() : start),
     cursor: () => tool?.cursor ?? "default",
     subscribe(listener) {
       listeners.add(listener);

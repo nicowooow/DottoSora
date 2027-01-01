@@ -8,6 +8,10 @@ import type { ItemsMenu } from "@components/types/items-menu";
 const sameKey = (pressed: string, key: string) =>
   pressed === key || (key === "=" && pressed === "+") || (key === "espacio" && pressed === " ");
 
+/** Ctrl+Shift+5 llega como "%": el número que hay en esa tecla. Sin Ctrl se deja el símbolo */
+export const shiftedDigit = (e: KeyboardEvent) =>
+  e.shiftKey && (e.ctrlKey || e.metaKey) ? (/^Digit(\d)$/.exec(e.code)?.[1] ?? null) : null;
+
 /** ¿El evento coincide EXACTAMENTE con el atajo? ("L" no salta con Shift+L) */
 export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
   const parts = shortcut.toLowerCase().split("+");
@@ -20,7 +24,8 @@ export const matchShortcut = (e: KeyboardEvent, shortcut: string) => {
   const wantAlt = mods.includes("alt");
 
   return (
-    sameKey(e.key.toLowerCase(), key) && // con Shift, e.key llega en mayúscula: "L"
+    // con Shift, e.key llega en mayúscula: "L"
+    (sameKey(e.key.toLowerCase(), key) || shiftedDigit(e) === key) &&
     (e.ctrlKey || e.metaKey) === wantMod &&
     e.shiftKey === wantShift &&
     e.altKey === wantAlt

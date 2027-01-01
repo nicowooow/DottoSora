@@ -2,6 +2,7 @@
 // programa de dibujo: se pinta la escena en una imagen, se inunda desde el
 // punto hasta chocar con las líneas y el contorno se vuelve a pasar a puntos.
 import { growRect, inPolygon, inRect, unionRects, type Point, type Rect, type Size } from "@dottosora/core";
+import { withoutEffects } from "./effects";
 import { elementBounds, type SceneElement } from "./elements";
 
 /** Lado máximo de la imagen, en px. Más alto = más preciso y más lento */
@@ -116,7 +117,7 @@ function createRaster(seen: Seen, point: Point, rect: Rect, sheet: Size | null):
   canvas.height = height;
   const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
   ctx.setTransform(scale, 0, 0, scale, -rect.x * scale, -rect.y * scale);
-  seen.draw(ctx);
+  withoutEffects(() => seen.draw(ctx));
   const { data } = ctx.getImageData(0, 0, width, height);
 
   const clampTo = (value: number, max: number) => Math.max(0, Math.min(max - 1, Math.floor(value)));

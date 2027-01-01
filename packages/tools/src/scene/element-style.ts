@@ -1,11 +1,15 @@
 // El aspecto de un elemento ya dibujado, con los mismos ajustes que las
 // herramientas: así el panel usa los mismos controles para los dos.
 import type { ToolSettings } from "../settings";
-import { DEFAULTS } from "../settings";
+import { DEFAULTS, EFFECTS } from "../settings";
 import type { ToolStyle } from "../tool";
+import { effectsOf } from "./effects";
 import type { SceneElement } from "./elements";
 import { shapeStyle } from "./shape-style";
 import { strokeStyle } from "./stroke-style";
+import { scaleSpans } from "./text-spans";
+import { effectStyle, textStyle } from "./text-style";
+import { cornerOf, keepCorner } from "./transform";
 
 type Key = keyof ToolSettings;
 
@@ -17,23 +21,32 @@ export function styleKeys(el: SceneElement): Key[] {
     case "stroke":
       return ["brushType", "stamp", "spacing", "follow", "size", "grain", "thinning", "taper", "smoothing", "streamline"];
     case "rect":
-      return [...FILL, "size", "dash", "radius"];
+      return [...FILL, "size", "dash", "radius", ...EFFECTS];
     case "ellipse":
-      return [...FILL, "size", "dash"];
+      return [...FILL, "size", "dash", ...EFFECTS];
     case "bezier":
-      return [...FILL, "size", "dash", "round"];
+      return [...FILL, "size", "dash", "round", ...EFFECTS];
     case "line":
-      return ["arrow", "size", "dash", "round"];
+      return ["arrow", "size", "dash", "round", ...EFFECTS];
     case "text":
-      return ["font", "fontSize", "bold", "italic"];
-    case "area":
+      return ["latex", "font", "fontSize", "bold", "italic", "textAlign", "maxWidth", "lineHeight", ...EFFECTS];
     case "image":
+      return ["radius", ...EFFECTS];
+    case "area":
       return [];
   }
 }
 
 export function styleOf(el: SceneElement): ToolStyle {
-  const base = { ...DEFAULTS, opacity: el.opacity ?? 1 };
+  const { shadow, glow } = effectsOf(el);
+  const base = {
+    ...DEFAULTS,
+    opacity: el.opacity ?? 1,
+    ...(shadow && {
+      shadow: true, shadowColor: shadow.color, shadowBlur: shadow.blur, shadowX: shadow.dx, shadowY: shadow.dy,
+    }),
+    ...(glow && { glow: true, glowColor: glow.color, glowBlur: glow.blur }),
+  };
   switch (el.type) {
     case "stroke":
       return {
@@ -53,11 +66,15 @@ export function styleOf(el: SceneElement): ToolStyle {
         font: el.font ?? DEFAULTS.font,
         bold: el.bold ?? false,
         italic: el.italic ?? false,
+        latex: el.latex ?? false,
+        textAlign: el.align ?? "left",
+        maxWidth: el.maxWidth ?? 0,
+        lineHeight: el.lineHeight ?? DEFAULTS.lineHeight,
       };
     case "area":
       return { ...base, color: el.color };
     case "image":
-      return { ...base, color: "#000000" }; // no tiene color
+      return { ...base, color: "#000000", radius: el.radius ?? 0 }; // no tiene color
     default:
       return {
         ...base,
@@ -81,26 +98,21 @@ export function styleOf(el: SceneElement): ToolStyle {
 /** El elemento con parte de su aspecto cambiado */
 export function withStyle(el: SceneElement, change: Partial<ToolStyle>): SceneElement {
   const style = { ...styleOf(el), ...change };
+  const none = { shadow: undefined, glow: undefined }; // effectStyle solo los pone si hacen falta
   switch (el.type) {
     case "stroke":
       return { ...el, ...strokeStyle(style) };
-    case "text":
-      return {
-        ...el,
-        color: style.color,
-        opacity: style.opacity,
-        size: style.fontSize,
-        font: style.font,
-        bold: style.bold,
-        italic: style.italic,
-      };
+    case "text": {
+      const next = { ...el, ...none, ...textStyle(style), spans: scaleSpans(el.spans, style.fontSize / el.size) };
+      return keepCorner(next, cornerOf(el));
+    }
     case "area":
       return { ...el, color: style.color, opacity: style.opacity };
     case "image":
-      return { ...el, opacity: style.opacity };
+      return { ...el, ...none, ...effectStyle(style), opacity: style.opacity, radius: style.radius || undefined };
     default: {
       // shapeStyle solo pone estos si hacen falta: primero se quitan
-      const next = { ...el, dash: undefined, round: undefined, gradient: undefined, ...shapeStyle(style) };
+      const next = { ...el, ...none, dash: undefined, round: undefined, gradient: undefined, ...shapeStyle(style) };
       if (next.type === "rect") return { ...next, radius: style.radius };
       if (next.type === "line") return { ...next, arrow: style.arrow === "none" ? undefined : style.arrow };
       return next;

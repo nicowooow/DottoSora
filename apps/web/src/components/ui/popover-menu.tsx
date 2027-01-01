@@ -79,6 +79,8 @@ export function MenuItem({
       type="button"
       onClick={(e) => {
         if (confirm && !armed) return setArmed(true);
+        // Un doble clic no es confirmar
+        if (confirm && e.detail > 1) return;
         setArmed(false);
         closePopover(e.currentTarget);
         onClick();

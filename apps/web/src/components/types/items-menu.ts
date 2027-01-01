@@ -6,4 +6,8 @@ export type ItemsMenu = {
   shortcut: string | null;
   /** Encendido: para los que se activan y desactivan (cuadrícula, regla) */
   active?: boolean;
+  /** Pide atención: dibujo sin guardar */
+  alert?: boolean;
+  /** Trabajando: ver useBusy */
+  busy?: boolean;
 };

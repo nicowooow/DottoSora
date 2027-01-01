@@ -44,8 +44,12 @@ Paletas como PICO-8 o Game Boy, tramas, luces y sombras, y lápiz sin esquinas d
 - **Selección rápida**: el clic derecho es el lazo, con cualquier herramienta, y el selector de color cambia todo lo elegido a la vez.
 - **Reconoce formas**: dibuja un círculo o una flecha a mano y te ofrece la versión perfecta (Canvas y Vectorial).
 - **Lienzo infinito** o una hoja del tamaño que quieras, con cuadrícula y regla.
-- **Exporta** a PNG, JPG, WebP, SVG (solo en Vectorial) o como proyecto: el dibujo entero, lo elegido o una zona.
+- **Exporta** a PNG, JPG, WebP, PDF, SVG (solo en Vectorial) o como proyecto: el dibujo entero, lo elegido o una zona.
 - **Materiales propios**: pinceles de Photoshop (`.abr`), fuentes e imágenes.
+- **Fórmulas en LaTeX** (Canvas y Vectorial): con la herramienta Texto, solas o mezcladas con texto. La IA también puede escribirlas.
+- **Textos** con ancho máximo, alineación y partes de otro color, grosor o tamaño (Canvas y Vectorial).
+- **Sombra y brillo de neón** en formas, textos e imágenes. Las imágenes también se recortan y se redondean.
+- **Varios dibujos en un PDF**: una página cada uno.
 - **Atajos** que puedes cambiar a tu gusto.
 - **De letra a texto**: convierte lo escrito a mano, solo en la app de Windows y sin internet.
 
@@ -59,7 +63,13 @@ La app de escritorio trae un servidor [MCP](https://modelcontextprotocol.io): un
 2. Elige tu IA (Claude Code, Claude Desktop, Cursor u otra) y copia lo que sale.
 3. Pídele algo: «dibuja un faro al atardecer en DottoSora».
 
-Está apagado hasta que lo inicias, solo escucha en tu equipo y pide una clave. La IA puede abrir, crear, cambiar y guardar dibujos, pero no borrarlos.
+Para lo de clase tiene atajos propios: gráficas de una función, listas de puntos, títulos y tarjetas con fórmulas. También puede usar y guardar tus piezas.
+
+Está apagado hasta que lo inicias, solo escucha en tu equipo y pide una clave. La IA puede abrir, crear, cambiar y guardar dibujos, pero no borrarlos. También puede poner imágenes de tu equipo, escribir fórmulas, capturar la ventana y exportar a PNG, JPG, WebP, PDF o SVG, sin escribir encima de ningún archivo, y ordenar la galería: carpetas, nombres y copias. Lo que hace en la galería no se deshace con `Ctrl+Z`.
+
+## Mis piezas
+
+Guarda algo ya dibujado y ponlo en cualquier otra hoja: elígelo con **Seleccionar** y pulsa **Guardar en Mis piezas**. Las tienes arriba, en **Mis piezas** (`Shift+M`), y se ordenan en **Extras → Materiales**. Las de Canvas y Vectorial valen en los dos; las de Pixel Art, solo allí.
 
 ## La galería
 
@@ -80,6 +90,7 @@ Los dibujos se guardan en una galería por modo, con carpetas, recientes y papel
 | Rueda · clic central | Acercar · mover la vista |
 | `Ctrl+Z` · `Ctrl+Shift+Z` | Deshacer · rehacer |
 | `Ctrl+S` | Guardar en la galería |
+| `Ctrl+Shift+5` | Captura de pantalla: todo o una parte, al portapapeles |
 
 La lista completa está dentro de la app, en **Extras → Atajos**.
 

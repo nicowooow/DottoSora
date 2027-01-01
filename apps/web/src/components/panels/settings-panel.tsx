@@ -1,7 +1,8 @@
 // Contenido del dialog de Ajustes: Proyecto · Color de fondo · Cursor · Rendimiento
 import type { Layers } from "@dottosora/tools";
 import { useEscape } from "@utils/use-escape";
-import { useState } from "react";
+import { useBusy } from "@utils/use-busy";
+import { useState, type MouseEvent } from "react";
 import ColorPill from "../ui/color-pill";
 import { Field, inputClass, Segmented } from "../forms/fields";
 import { useColor } from "@/context/color-context";
@@ -37,6 +38,7 @@ export default function SettingsPanel({
   const graphics = useGraphicsChoice();
   const painter = usePainter();
   const { project, setProject, save, saveName, remove, close, leave } = useProject();
+  const [busy, run] = useBusy();
   // Mensaje de lo último que se hizo ("Guardado", "Error"...)
   const [status, setStatus] = useState<string | null>(null);
   // Eliminar pide 2 clics: el 1º solo arma el botón ("¿Seguro?")
@@ -74,12 +76,6 @@ export default function SettingsPanel({
   );
 
   const deleteProject = async () => {
-    // 1er clic: pide confirmación, porque también cierra el dibujo
-    if (!confirmDelete) {
-      setConfirmDelete(true);
-      setStatus("Pulsa otra vez para mandar el dibujo a la papelera.");
-      return;
-    }
     try {
       await remove();
       setConfirmDelete(false);
@@ -88,6 +84,16 @@ export default function SettingsPanel({
     } catch {
       setStatus("No se pudo eliminar el dibujo.");
     }
+  };
+  const onDelete = (e: MouseEvent) => {
+    // 1er clic: pide confirmación, porque también cierra el dibujo
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      setStatus("Pulsa otra vez para mandar el dibujo a la papelera.");
+      return;
+    }
+    if (e.detail > 1) return; // un doble clic no es confirmar
+    void run(deleteProject);
   };
 
   // Sin proyecto vuelve a salir la galería
@@ -115,13 +121,14 @@ export default function SettingsPanel({
           <p className="text-xs text-muted">{describe(project)}</p>
 
           <div className="flex flex-wrap gap-3">
-            <IconButton icon="save" onClick={saveProject}>
+            <IconButton icon="save" busy={busy} onClick={() => void run(saveProject)}>
               Guardar (Ctrl+S)
             </IconButton>
             <IconButton
               icon="trash-2"
               pathSpray="/svg/layers-and-objects.svg"
-              onClick={deleteProject}
+              busy={busy}
+              onClick={onDelete}
             >
               {confirmDelete ? "¿Seguro? Pulsa otra vez" : "Eliminar"}
             </IconButton>
@@ -129,6 +136,12 @@ export default function SettingsPanel({
               Nuevo / abrir otro
             </IconButton>
           </div>
+          {/* Junto a los botones: al final del panel no se veía sin bajar */}
+          {status && (
+            <p role="status" className="text-sm text-ice">
+              {status}
+            </p>
+          )}
           <p className="text-xs text-muted">
             «Nuevo / abrir otro» cierra este dibujo. Si tiene cambios sin
             guardar, te avisa antes.
@@ -211,12 +224,6 @@ export default function SettingsPanel({
           </p>
         )}
       </SectionPanel>
-
-      {status && (
-        <p role="status" className="text-sm text-ice">
-          {status}
-        </p>
-      )}
     </div>
   );
 }

@@ -42,7 +42,8 @@ export function setClip(next: Clip) {
   navigator.clipboard.write([item]).catch(() => {});
 }
 
-function clipToCanvas(clip: Clip): HTMLCanvasElement | null {
+/** maxSide = lado más largo, en px. Las celdas salen siempre a una por px */
+export function clipToCanvas(clip: Clip, maxSide = MAX_SIDE): HTMLCanvasElement | null {
   const canvas = document.createElement("canvas");
   const ctx = canvas.getContext("2d")!;
   if (clip.kind === "pixels") {
@@ -63,7 +64,7 @@ function clipToCanvas(clip: Clip): HTMLCanvasElement | null {
   if (!area) return null;
   const margin = 1; // el borde suavizado
   const width = area.width + margin * 2, height = area.height + margin * 2;
-  const scale = Math.min(1, MAX_SIDE / Math.max(width, height));
+  const scale = Math.min(1, maxSide / Math.max(width, height));
   canvas.width = Math.ceil(width * scale);
   canvas.height = Math.ceil(height * scale);
   ctx.scale(scale, scale);

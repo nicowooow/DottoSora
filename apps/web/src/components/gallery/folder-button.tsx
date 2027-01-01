@@ -13,6 +13,7 @@ export default function FolderButton({
   pathSpray = "/svg/files.svg",
   row = false,
   active = false,
+  busy,
   onOpen,
   onDropProject,
 }: {
@@ -24,6 +25,8 @@ export default function FolderButton({
   pathSpray?: string;
   row?: boolean;
   active?: boolean;
+  /** Trabajando: ver useBusy */
+  busy?: boolean;
   onOpen: () => void;
   /** Sin él no se puede soltar nada encima */
   onDropProject?: (projectId: string) => void;
@@ -34,6 +37,7 @@ export default function FolderButton({
     <button
       type="button"
       onClick={onOpen}
+      aria-busy={busy}
       aria-current={active || undefined}
       {...(onDropProject && dropProps)}
       className={`flex min-w-0 cursor-pointer text-left outline-none focus-visible:outline-2 focus-visible:outline-glow ${

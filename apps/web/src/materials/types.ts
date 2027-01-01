@@ -1,4 +1,5 @@
-// Material que sube el usuario: pinceles, fuentes e imágenes.
+// Material del usuario: pinceles, fuentes e imágenes que sube, y piezas que guarda de un dibujo.
+import type { Clip } from "@dottosora/tools";
 import type { Mode } from "@/project/types";
 
 type Base = {
@@ -25,5 +26,13 @@ export type FontMaterial = Base & {
 };
 export type ImageMaterial = Base & { kind: "image"; image: Blob };
 
-export type Material = BrushMaterial | FontMaterial | ImageMaterial;
+/** Algo ya dibujado, para ponerlo en cualquier hoja. Dónde vale lo dice clip, no mode */
+export type PieceMaterial = Base & {
+  kind: "piece";
+  clip: Clip;
+  /** El color de la hoja de donde salió, para enseñarla sobre él */
+  background: string;
+};
+
+export type Material = BrushMaterial | FontMaterial | ImageMaterial | PieceMaterial;
 export type MaterialKind = Material["kind"];

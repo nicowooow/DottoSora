@@ -1,6 +1,7 @@
 // Pasa fotos y textos de fuera a algo que se pueda poner en el dibujo.
-import type { Size } from "@dottosora/core";
+import type { Rect, Size } from "@dottosora/core";
 import { toHex, type PixelCell } from "@dottosora/tools";
+import { toPng } from "@utils/capture-screen";
 
 /** Una foto de móvil tiene 4000 px y pesa varios MB: se reduce a esto */
 const MAX_SIDE = 2048;
@@ -59,6 +60,18 @@ export async function readImage(blob: Blob): Promise<{ src: string } & Size> {
   const scale = isSvg ? SVG_SIDE / side : Math.min(1, MAX_SIDE / side);
   const { canvas } = toCanvas(image, size.width * scale, size.height * scale);
   return { src: canvas.toDataURL("image/webp", 0.92), ...size };
+}
+
+/** Solo una parte de la imagen. crop va de 0 a 1 */
+export async function cropBlob(blob: Blob, crop: Rect): Promise<Blob> {
+  const image = await decode(blob);
+  const { width, height } = sizeOf(image);
+  const { canvas } = toCanvas(image, width, height);
+  const out = document.createElement("canvas");
+  out.width = Math.max(1, Math.round(crop.width * width));
+  out.height = Math.max(1, Math.round(crop.height * height));
+  out.getContext("2d")!.drawImage(canvas, -Math.round(crop.x * width), -Math.round(crop.y * height));
+  return toPng(out);
 }
 
 /**

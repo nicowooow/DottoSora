@@ -1,3 +1,8 @@
+/* La barra de arriba va atenuada, menos lo que pide atención */
+header:not(:hover) > .top-actions [id^="pill-"]:not(.alert) {
+  opacity: 0.4;
+}
+
 [id^="pill-"] {
   /* --- Borde pixelado (esquinas en escalón) ---
      El clip-path NO va en este div: recortaría también el .shortcut,
@@ -35,6 +40,11 @@
   &.active {
     background: #6f9dff;
     transform: scale(1.2);
+  }
+  /* Dibujo sin guardar */
+  &.alert {
+    --pill-border: var(--color-error);
+    color: var(--color-error);
   }
   /* Capa del borde: ocupa toda la pastilla */
   &::before,

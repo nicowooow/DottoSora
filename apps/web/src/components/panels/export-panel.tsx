@@ -8,6 +8,8 @@ import { IconButton } from "../ui/icon-button";
 import {
   allowedScale, exportImage, exportSvg, fileName, type ImageFormat,
 } from "@/project/export-image";
+import { exportPdf, pdfScale } from "@/project/export-pdf";
+import { useLibrary } from "@/project/use-library";
 import { toPixelDoc, toSceneDoc } from "@/drawing/project-doc";
 import {
   defaultFrame, frameArea, loadProjectImages, paintProject, type Frame,
@@ -15,16 +17,18 @@ import {
 import { withOnlyClip, withOnlyLayers } from "@/project/project-part";
 import type { Project } from "@/project/types";
 import { downloadFile } from "@utils/file";
+import { painted, useBusy } from "@utils/use-busy";
 
-type Format = ImageFormat | "svg" | "json";
+type Format = ImageFormat | "pdf" | "svg" | "json";
 type What = "all" | "drawn" | "area" | "selection";
 
 // Pixel Art a su tamaño real saldría a 32 × 32: se ofrece mucho más grande
 const SCALES = { "pixel-art": [1, 4, 8, 16, 32], canvas: [0.5, 1, 2, 4], vectorial: [0.5, 1, 2, 4] };
-const EXTENSION: Record<Format, string> = { png: "png", jpeg: "jpg", webp: "webp", svg: "svg", json: "json" };
+const EXTENSION: Record<Format, string> = { png: "png", jpeg: "jpg", webp: "webp", pdf: "pdf", svg: "svg", json: "json" };
 
 const NOTES: Partial<Record<Format, string>> = {
   jpeg: "Pesa poco, pero no admite transparencia: lo vacío sale en blanco.",
+  pdf: "Una página del tamaño de cada dibujo, para imprimir o enviar. Va como imagen: cuanta más resolución, más nítido al ampliar.",
   svg: "Se puede ampliar sin perder calidad. La textura del lápiz y la tiza sale lisa, y una fuente tuya solo se ve donde esté instalada.",
   json: "El dibujo entero, con sus capas, para volver a abrirlo aquí. Tus pinceles y fuentes no van dentro: en otro equipo hay que subirlos también.",
 };
@@ -52,7 +56,17 @@ export default function ExportPanel({
   const [scale, setScale] = useState(pixelArt ? 8 : 1);
   const [background, setBackground] = useState<"sheet" | "none">(clip ? "none" : "sheet");
   const [quality, setQuality] = useState(0.9);
+  const [busy, run] = useBusy();
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
+
+  /** Los demás dibujos que van en el mismo PDF */
+  const [pageIds, setPageIds] = useState<ReadonlySet<string>>(new Set());
+  const library = useLibrary(project.mode, format === "pdf");
+  const folderId = library.projects.find((p) => p.id === project.id)?.folderId ?? null;
+  const siblings = library.projects
+    .filter((p) => p.id !== project.id && !p.deletedAt && (p.folderId ?? null) === folderId)
+    .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true }));
+  const pages = siblings.filter((p) => pageIds.has(p.id));
 
   const layers = (project.mode === "pixel-art" ? toPixelDoc(project) : toSceneDoc(project)).layers;
   const [layerIds, setLayerIds] = useState<ReadonlySet<string>>(
@@ -84,13 +98,19 @@ export default function ExportPanel({
 
   const save = async () => {
     setStatus({ text: "Preparando…" });
+    await painted(); // un dibujo grande atasca la página: que antes se vea el aviso
     const file = `${fileName(name)}.${EXTENSION[format]}`;
     try {
       if (format === "json") {
         await downloadFile(JSON.stringify(project, null, 2), file, "application/json");
       } else if (format === "svg") {
         if (part.mode === "pixel-art") return;
-        await downloadFile(exportSvg(part, { transparent, frame }), file, "image/svg+xml");
+        await downloadFile(await exportSvg(part, { transparent, frame }), file, "image/svg+xml");
+      } else if (format === "pdf") {
+        await downloadFile(await exportPdf([
+          { project: part, scale, transparent, frame },
+          ...pages.map((p) => ({ project: p, scale: pdfScale(p), transparent, frame: defaultFrame(p) })),
+        ]), file, "application/pdf");
       } else {
         const image = await exportImage(part, { format, scale, transparent, frame, quality });
         await downloadFile(image, file, image.type);
@@ -105,6 +125,7 @@ export default function ExportPanel({
     { value: "png", label: "PNG" },
     { value: "jpeg", label: "JPG" },
     { value: "webp", label: "WebP" },
+    { value: "pdf", label: "PDF" },
     ...(project.mode === "vectorial" ? [{ value: "svg" as const, label: "SVG" }] : []),
     { value: "json", label: "Proyecto" },
   ];
@@ -192,7 +213,7 @@ export default function ExportPanel({
           </>
         )}
         {isImage && (
-          <Field label="Tamaño" group>
+          <Field label={format === "pdf" ? "Resolución" : "Tamaño"} group>
             <Segmented
               value={String(scale)}
               options={SCALES[project.mode].map((n) => ({ value: String(n), label: n < 1 ? "Mitad" : `×${n}` }))}
@@ -205,6 +226,29 @@ export default function ExportPanel({
             {real < scale && (
               <p className="text-xs text-muted">Es lo más grande que admite el navegador.</p>
             )}
+          </Field>
+        )}
+        {format === "pdf" && siblings.length > 0 && (
+          <Field label="Añadir más páginas, después de esta" group>
+            <div className="flex flex-wrap gap-x-5 gap-y-2">
+              {siblings.map((p) => (
+                <label key={p.id} className="flex items-center gap-2 text-sm cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pageIds.has(p.id)}
+                    onChange={(e) => {
+                      const next = new Set(pageIds);
+                      if (e.target.checked) next.add(p.id);
+                      else next.delete(p.id);
+                      setPageIds(next);
+                    }}
+                    className="accent-glow"
+                  />
+                  {p.name}
+                </label>
+              ))}
+            </div>
+            <p className="text-xs text-muted">Los dibujos de su misma carpeta, en orden de nombre. Salen enteros, como estén guardados.</p>
           </Field>
         )}
         {(format === "jpeg" || format === "webp") && (
@@ -227,8 +271,8 @@ export default function ExportPanel({
 
       <div className="flex flex-wrap items-center gap-3">
         {!(empty && format !== "json") && (
-          <IconButton icon="download" onClick={() => void save()}>
-            {isImage ? `Exportar ${size.width} × ${size.height} px` : "Exportar"}
+          <IconButton icon="download" busy={busy} onClick={() => void run(save)}>
+            {busy ? "Exportando…" : isImage ? `Exportar ${size.width} × ${size.height} px` : "Exportar"}
           </IconButton>
         )}
         {empty && format !== "json" && <p className="text-sm text-muted">Elige al menos una capa.</p>}

@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { MODE_TOOLS, TOOL_ITEMS, type ToolId } from "@/drawing/tool-items";
 import type { Mode } from "@/project/types";
 import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
+import { shiftedDigit } from "@utils/select-shortcut";
 
 export const ACTIONS = {
   undo: { title: "Deshacer", shortcut: "Mod+Z" },
@@ -14,10 +15,12 @@ export const ACTIONS = {
   grid: { title: "Cuadrícula", shortcut: "Mod+'" },
   ruler: { title: "Regla", shortcut: "Shift+R" },
   toolPanel: { title: "Ajustes de la herramienta", shortcut: "S" },
+  pieces: { title: "Mis piezas", shortcut: "Shift+M" },
   import: { title: "Importar", shortcut: "Mod+I" },
   export: { title: "Exportar", shortcut: "Mod+E" },
   settings: { title: "Ajustes", shortcut: "Mod+," },
   home: { title: "Inicio", shortcut: null },
+  capture: { title: "Captura de pantalla", shortcut: "Mod+Shift+5" },
   thicker: { title: "Más grosor", shortcut: "=" },
   thinner: { title: "Menos grosor", shortcut: "-" },
   selectAll: { title: "Elegir todo", shortcut: "Mod+A" },
@@ -146,7 +149,8 @@ export function readKey(e: KeyboardEvent): { key: string } | { error: string } |
     return { error: "Esa tecla no se puede usar." };
   }
   const mods = [(e.ctrlKey || e.metaKey) && "Mod", e.shiftKey && "Shift", e.altKey && "Alt"].filter(Boolean);
-  const name = e.key === " " ? "Espacio" : e.key === "+" ? "=" : e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  const typed = shiftedDigit(e) ?? e.key;
+  const name = typed === " " ? "Espacio" : typed === "+" ? "=" : typed.length === 1 ? typed.toUpperCase() : typed;
   const key = [...mods, name].join("+");
   const plain = key.toLowerCase();
   if (FIXED.includes(plain) || FIXED.slice(0, 9).includes(name.toLowerCase())) {

@@ -26,6 +26,13 @@ export type TextRequest = {
   font: string;
   bold: boolean;
   italic: boolean;
+  /** Se escribe el código LaTeX */
+  latex: boolean;
+  /** null = sin salto de línea automático */
+  maxWidth: number | null;
+  align: "left" | "center" | "right";
+  /** En tamaños de letra */
+  lineHeight: number;
   color: Color;
   /** null = cancelado */
   done: (text: string | null) => void;

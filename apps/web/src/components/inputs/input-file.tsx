@@ -15,6 +15,8 @@ type InputFileProps = {
   icon?: string;
   /** Clases de Tailwind del botón. Si la pasas, reemplaza a la de por defecto */
   className?: string;
+  /** Trabajando: ver useBusy */
+  busy?: boolean;
 };
 
 // Input de archivo con el mismo estilo pixelado que el Dialog.
@@ -29,6 +31,7 @@ export default function InputFile({
   multiple = false,
   icon = "folder-open",
   className = "px-5 py-2.5 gap-3 text-ice",
+  busy = false,
 }: InputFileProps) {
   // id único para unir label ↔ input (por si hay varios InputFile en la página)
   const id = useId();
@@ -46,6 +49,7 @@ export default function InputFile({
   return (
     <label
       htmlFor={id}
+      aria-busy={busy}
       // dialog-box = borde pixelado (dialog.css)
       // parent-clic-btn = el icono hace el efecto de clic-btn al pasar el ratón
       // has-focus-visible: = se marca cuando llegas con Tab al input escondido
@@ -66,6 +70,7 @@ export default function InputFile({
         type="file"
         accept={accept}
         multiple={multiple}
+        disabled={busy}
         onChange={handleChange}
         className="sr-only"
       />

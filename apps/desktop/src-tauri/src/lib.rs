@@ -8,9 +8,11 @@
 // Aquí puedes añadir "comandos" de Rust que React puede llamar con
 // `invoke("nombre")` de @tauri-apps/api, por ejemplo para guardar archivos.
 
+mod capture;
 mod graphics;
 mod handwriting;
 mod http;
+mod mcp_files;
 mod mcp_server;
 mod mcp_stdio;
 mod tablet;
@@ -28,9 +30,12 @@ pub fn run() {
     .manage(web_import::WebImport::default())
     .manage(mcp_server::Mcp::default())
     .invoke_handler(tauri::generate_handler![
+      capture::capture_window,
       graphics::set_dedicated_graphics,
       handwriting::handwriting_to_text,
       tablet::tablet_connected,
+      mcp_files::mcp_read_image,
+      mcp_files::mcp_write_export,
       mcp_server::mcp_start,
       mcp_server::mcp_stop,
       mcp_server::mcp_status,

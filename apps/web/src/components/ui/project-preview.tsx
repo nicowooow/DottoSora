@@ -1,7 +1,7 @@
-// Miniatura de un dibujo guardado. Se pinta desde su contenido (no se guarda
+// Miniatura de un dibujo guardado, por donde se dejó. Se pinta desde su contenido (no se guarda
 // ninguna imagen), así que también vale para los dibujos de antes.
 import { useEffect, useRef } from "react";
-import { loadProjectImages, paintProject } from "@/project/paint-project";
+import { loadProjectImages, paintLastView, paintProject } from "@/project/paint-project";
 import type { Project } from "@/project/types";
 
 /** Lado más largo al que se pinta, en px: el doble de lo que ocupa, para que sea nítido */
@@ -27,6 +27,7 @@ export default function ProjectPreview({
     const paint = () => {
       if (stopped) return;
       try {
+        if (paintLastView(canvas, project, large ? LARGE : SMALL)) return;
         paintProject(canvas, project, ({ width, height }) => {
           const fit = (large ? LARGE : SMALL) / Math.max(width, height);
           // En Pixel Art, celdas enteras: a trozos saldrían rendijas entre ellas

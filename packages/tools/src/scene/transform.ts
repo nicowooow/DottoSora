@@ -1,6 +1,10 @@
 // Escalar, girar y reordenar elementos. Todo devuelve elementos nuevos.
 import { rotatePoint, type Point } from "@dottosora/core";
-import { centerOf, isRotated, type RotatedElement, type SceneDoc, type SceneElement } from "./elements";
+import {
+  centerOf, isRotated,
+  type RotatedElement, type SceneDoc, type SceneElement, type TextElement,
+} from "./elements";
+import { scaleSpans } from "./text-spans";
 
 /** Cambia todos los puntos de un elemento hecho de puntos (trazo, línea, pluma, relleno) */
 function mapPoints(
@@ -53,10 +57,16 @@ export function scaleElement(el: SceneElement, anchor: Point, sx: number, sy: nu
     return { ...el, cx: center.x, cy: center.y, rx: el.rx * kx, ry: el.ry * ky, rotation };
   }
   if (el.type === "text") {
+    // Estirar a lo ancho un texto con ancho máximo cambia por dónde salta de línea
+    if (el.maxWidth && ky === 1 && kx !== 1) {
+      return keepCorner({ ...el, maxWidth: Math.max(el.size, el.maxWidth * kx) }, map(cornerOf(el)));
+    }
     const old = centerOf(el);
     return {
       ...el,
       size: el.size * mean,
+      ...(el.maxWidth && { maxWidth: el.maxWidth * mean }),
+      ...(el.spans && { spans: scaleSpans(el.spans, mean) }),
       x: center.x - (old.x - el.x) * mean,
       y: center.y - (old.y - el.y) * mean,
       rotation,
@@ -71,6 +81,16 @@ export function scaleElement(el: SceneElement, anchor: Point, sx: number, sy: nu
     flipX: sx < 0 ? !el.flipX : el.flipX,
     flipY: sy < 0 ? !el.flipY : el.flipY,
   };
+}
+
+/** Dónde se ve su esquina de arriba a la izquierda, contando el giro */
+export const cornerOf = (el: TextElement): Point =>
+  rotatePoint({ x: el.x, y: el.y }, centerOf(el), el.rotation ?? 0);
+
+/** Al cambiar de tamaño cambia el centro sobre el que gira: lo coloca para que su esquina quede ahí */
+export function keepCorner(el: TextElement, corner: Point): TextElement {
+  const now = cornerOf(el);
+  return { ...el, x: el.x + corner.x - now.x, y: el.y + corner.y - now.y };
 }
 
 /** Gira en grados, en el sentido del reloj */

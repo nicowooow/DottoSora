@@ -1,4 +1,4 @@
-// Marcar sobre el dibujo la zona que se quiere exportar. Tapa todo lo demás,
+// Marcar una zona sobre el dibujo: la que se exporta, o lo que se queda de una imagen. Tapa todo lo demás,
 // pero deja acercar (rueda) y mover la vista (clic central).
 import { useEffect, useRef, useState, type PointerEvent } from "react";
 import type { Point, Rect, Size } from "@dottosora/core";
@@ -12,6 +12,7 @@ export default function ZonePicker({
   editor,
   sheet,
   wholeCells,
+  hint,
   onPick,
 }: {
   editor: Editor;
@@ -19,6 +20,8 @@ export default function ZonePicker({
   sheet: Size | null;
   /** Pixel Art: la zona va de celda en celda */
   wholeCells: boolean;
+  /** Qué hay que marcar */
+  hint: string;
   /** En px del dibujo */
   onPick: (zone: Rect) => void;
 }) {
@@ -115,7 +118,7 @@ export default function ZonePicker({
         />
       )}
       <p className="dialog-box [--px-corner:3px] [--px-border:2px] fixed! top-8 inset-x-0 mx-auto w-fit px-3 py-2 text-sm text-fg pointer-events-none">
-        {zone ? `${zone.width} × ${zone.height}` : "Arrastra sobre lo que quieres exportar · Esc: volver"}
+        {zone ? `${zone.width} × ${zone.height}` : `${hint} · Esc: volver`}
       </p>
     </div>
   );

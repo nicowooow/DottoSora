@@ -10,6 +10,7 @@ import {
   saveProject,
   updateProject,
 } from "@/storage/projects-db";
+import { onLibraryChange } from "./folders";
 import type { Folder, Mode, Project } from "./types";
 
 type Data = { projects: Project[]; folders: Folder[] };
@@ -36,7 +37,9 @@ export function useLibrary(mode: Mode, active: boolean) {
 
   useEffect(() => {
     // Al abrirse: pudo guardarse algo desde la última vez
-    if (active) void load();
+    if (!active) return;
+    void load();
+    return onLibraryChange(() => void load());
   }, [active, load]);
 
   const { projects, folders } = data ?? { projects: [], folders: [] };

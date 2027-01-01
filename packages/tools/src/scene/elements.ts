@@ -6,6 +6,12 @@ import {
 } from "@dottosora/core";
 import type { Stroke } from "@dottosora/canvas";
 import { arrowSize, type BezierNode, type Shape } from "@dottosora/vector";
+import { boundsWithEffects, type Effect } from "./effects";
+import { TEXT_LINE_HEIGHT } from "./text-font";
+import { layoutText } from "./text-layout";
+import type { TextSpan } from "./text-spans";
+
+export { TEXT_LINE_HEIGHT };
 
 type ElementBase = {
   id: string;
@@ -15,6 +21,9 @@ type ElementBase = {
   /** Los del mismo grupo se eligen y se mueven juntos */
   group?: string;
 };
+
+/** Los tienen las formas, los textos y las imágenes */
+type WithEffects = { shadow?: Effect; glow?: Effect };
 
 /** Giro en grados alrededor de su centro. Lo demás se gira moviendo sus puntos */
 type Rotated = { rotation?: number };
@@ -26,7 +35,7 @@ export type StrokeElement = Stroke & ElementBase & {
   /** De una goma: ids de lo que estaba bloqueado al pasarla, que no borra */
   spares?: string[];
 };
-export type TextElement = ElementBase & Rotated & {
+export type TextElement = ElementBase & Rotated & WithEffects & {
   type: "text";
   x: number;
   y: number;
@@ -37,10 +46,20 @@ export type TextElement = ElementBase & Rotated & {
   font?: string;
   bold?: boolean;
   italic?: boolean;
+  /** text lleva fórmulas en LaTeX (formula.ts) */
+  latex?: boolean;
+  /** Al llegar a este ancho salta de línea. Sin valor = solo donde se pulsó Intro */
+  maxWidth?: number;
+  /** Sin valor = a la izquierda */
+  align?: "left" | "center" | "right";
+  /** Alto de cada línea, en tamaños de letra. Sin valor = TEXT_LINE_HEIGHT */
+  lineHeight?: number;
+  /** Partes con otro color, grosor o tamaño. En una fórmula no cuentan */
+  spans?: TextSpan[];
   opacity?: number;
 };
 /** Foto o imagen pegada */
-export type ImageElement = ElementBase & Rotated & {
+export type ImageElement = ElementBase & Rotated & WithEffects & {
   type: "image";
   /** data:image/... */
   src: string;
@@ -50,6 +69,10 @@ export type ImageElement = ElementBase & Rotated & {
   height: number;
   flipX?: boolean;
   flipY?: boolean;
+  /** Redondeo de las esquinas */
+  radius?: number;
+  /** La parte que se ve, de 0 a 1. Sin valor = entera */
+  crop?: Rect;
   opacity?: number;
 };
 /** Zona rellenada con el bote. rings = contorno y huecos */
@@ -60,7 +83,7 @@ export type AreaElement = ElementBase & {
   opacity?: number;
 };
 /** Todas las formas menos "path": de un texto SVG suelto no se pueden mover los puntos */
-export type ShapeElement = ElementBase &
+export type ShapeElement = ElementBase & WithEffects &
   (
     | Extract<Shape, { type: "line" | "bezier" }>
     | (Extract<Shape, { type: "rect" | "ellipse" }> & Rotated)
@@ -124,22 +147,6 @@ export function copyElements(elements: SceneElement[], dx: number, dy: number): 
   }));
 }
 
-// ---------- Texto ----------
-export const TEXT_LINE_HEIGHT = 1.2;
-export const textFont = (el: Pick<TextElement, "size" | "font" | "bold" | "italic">) =>
-  `${el.italic ? "italic " : ""}${el.bold ? "bold " : ""}${el.size}px "${el.font ?? "VictorMono"}", monospace`;
-
-let measurer: CanvasRenderingContext2D | null = null;
-function textSize(el: TextElement) {
-  measurer ??= document.createElement("canvas").getContext("2d")!;
-  measurer.font = textFont(el);
-  const lines = el.text.split("\n");
-  return {
-    width: Math.max(...lines.map((line) => measurer!.measureText(line).width)),
-    height: lines.length * el.size * TEXT_LINE_HEIGHT,
-  };
-}
-
 // ---------- Contorno ----------
 /** Curva → puntos, para medirla y saber si se ha pulsado */
 function flattenBezier(nodes: BezierNode[], closed: boolean): Point[] {
@@ -171,7 +178,7 @@ const corners = (r: Rect): Point[] => [
 /** Centro sobre el que giran */
 export function centerOf(el: RotatedElement): Point {
   if (el.type === "ellipse") return { x: el.cx, y: el.cy };
-  const { width, height } = el.type === "text" ? textSize(el) : el;
+  const { width, height } = el.type === "text" ? layoutText(el) : el;
   return { x: el.x + width / 2, y: el.y + height / 2 };
 }
 
@@ -195,8 +202,10 @@ function straightOutline(el: SceneElement): Point[] {
     case "rect":
     case "image":
       return corners(el);
-    case "text":
-      return corners({ x: el.x, y: el.y, ...textSize(el) });
+    case "text": {
+      const { width, height } = layoutText(el);
+      return corners({ x: el.x, y: el.y, width, height });
+    }
     case "bezier":
       return flattenBezier(el.nodes, el.closed);
     case "ellipse":
@@ -215,6 +224,9 @@ export function elementBounds(el: SceneElement): Rect {
   const arrow = el.type === "line" && el.arrow ? arrowSize(el.strokeWidth) / 2 : 0;
   return growRect(bounds, Math.max(thickness(el) / 2, arrow));
 }
+
+/** Lo que ocupa con su sombra y su brillo, que no cuentan para elegirlo ni moverlo */
+export const paintedBounds = (el: SceneElement) => boundsWithEffects(el, elementBounds(el));
 
 /**
  * ¿El punto toca el elemento? tolerance = margen extra, en px del dibujo.

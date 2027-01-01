@@ -4,7 +4,7 @@ import { drawLayers, newLayer, type Layer, type LayerActions, type LayeredDoc } 
 import { fitThumb } from "../shared/thumb";
 import { drawScene } from "./draw";
 import {
-  copyElements, elementBounds, newId, topElementAt,
+  copyElements, newId, paintedBounds, topElementAt,
   type ImageElement, type SceneElement,
 } from "./elements";
 import { rememberImage } from "./images";
@@ -18,7 +18,7 @@ const MAX_SIDE = 4096;
 
 /** Lo que ocupan los elementos que se ven; null = nada */
 export const visibleBounds = (elements: SceneElement[]): Rect | null =>
-  unionRects(elements.filter((el) => !el.hidden).map(elementBounds));
+  unionRects(elements.filter((el) => !el.hidden).map(paintedBounds));
 
 /** El elemento de más arriba que se ve bajo el punto, en cualquier capa */
 export function elementInLayers(

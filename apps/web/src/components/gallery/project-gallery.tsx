@@ -13,10 +13,12 @@ import UseSvg from "@components/ui/use-svg";
 import { useProject } from "@/context/project-context";
 import { MODE_LABELS, isProject } from "@/project/presets";
 import type { Folder, Mode, Project } from "@/project/types";
+import { copyOf, newFolder } from "@/project/folders";
 import { useLibrary } from "@/project/use-library";
 import { saveProject } from "@/storage/projects-db";
 import { readFileJSON } from "@/utils/file";
 import { readLocalStorage, saveLocalStorage } from "@utils/local-storage";
+import { useBusy } from "@utils/use-busy";
 import { navigate } from "@router/router";
 import { isDesktop } from "@utils/desktop";
 import FolderButton from "./folder-button";
@@ -71,6 +73,7 @@ export default function ProjectGallery({
   const library = useLibrary(mode, open);
   const { folders, projects } = library;
   const [chosenView, setView] = useState<View>(ROOT);
+  const [busy, run] = useBusy();
   const [creating, setCreating] = useState(false);
   /** Trayendo dibujos del navegador (solo en la app de escritorio) */
   const [importing, setImporting] = useState(false);
@@ -206,27 +209,11 @@ export default function ProjectGallery({
   };
 
   const duplicate = (p: Project) => {
-    const now = Date.now();
-    void library.addProject({
-      ...live(p),
-      id: crypto.randomUUID(),
-      name: `${p.name} (copia)`,
-      folderId: p.folderId,
-      openedAt: undefined,
-      createdAt: now,
-      updatedAt: now,
-    });
+    void run(() => library.addProject(copyOf(live(p), { folderId: p.folderId })));
   };
 
   const addFolder = async (parentId: string | null) => {
-    const created: Folder = {
-      id: crypto.randomUUID(),
-      mode,
-      name: "Carpeta nueva",
-      notes: "",
-      parentId,
-      createdAt: Date.now(),
-    };
+    const created = newFolder(mode, "Carpeta nueva", parentId);
     if (!(await library.addFolder(created))) return;
     setView({ kind: "folder", id: created.id });
     setNamingId(created.id);
@@ -344,7 +331,8 @@ export default function ProjectGallery({
                   name="Carpeta nueva"
                   icon="plus"
                   pathSpray="/svg/tools.svg"
-                  onOpen={() => void addFolder(null)}
+                  busy={busy}
+                  onOpen={() => void run(() => addFolder(null))}
                 />
                 <span className="hidden md:block font-silk text-xs text-muted px-1 pt-4 pb-1">
                   Extras
@@ -553,9 +541,10 @@ export default function ProjectGallery({
                     <PopoverMenu label="Más formas de añadir" button="▾" className="px-4 border-l-2 border-ocean">
                       <IconButton
                         icon="folder-open"
+                        busy={busy}
                         onClick={() => {
                           document.querySelector<HTMLElement>(":popover-open")?.hidePopover();
-                          void addFolder(folder?.id ?? null);
+                          void run(() => addFolder(folder?.id ?? null));
                         }}
                       >
                         Carpeta nueva aquí
@@ -564,7 +553,8 @@ export default function ProjectGallery({
                         label="Importar dibujo (.json)"
                         accept=".json,application/json"
                         icon="download"
-                        onFiles={importFile}
+                        busy={busy}
+                        onFiles={(files) => void run(() => importFile(files))}
                         className="[--px-corner:3px] [--px-border:2px] px-3.5 py-2 gap-2"
                       />
                     </PopoverMenu>

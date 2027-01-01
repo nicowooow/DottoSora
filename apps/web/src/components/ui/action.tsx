@@ -10,6 +10,7 @@ export function Action({
   title,
   active = false,
   disabled,
+  busy,
   onClick,
 }: {
   children: ReactNode;
@@ -17,6 +18,8 @@ export function Action({
   title?: string;
   active?: boolean;
   disabled?: boolean;
+  /** Trabajando: ver useBusy */
+  busy?: boolean;
   onClick: () => void;
 }) {
   return (
@@ -24,6 +27,7 @@ export function Action({
       type="button"
       title={title}
       disabled={disabled}
+      aria-busy={busy}
       onClick={onClick}
       className={`dialog-box [--px-corner:3px] [--px-border:2px] clic-btn px-2.5 py-1.5 text-xs cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 ${active ? "text-ice [--dialog-bg:var(--color-deep)]" : ""}`}
     >

@@ -8,9 +8,9 @@ import Dialog from "../ux/dialog";
 import { useState } from "react";
 import SettingsPanel from "../panels/settings-panel";
 import { useProject } from "@/context/project-context";
+import { useBusy } from "@utils/use-busy";
 
 export default function Header({
-  className,
   editor,
   layers,
   layersOn,
@@ -20,10 +20,12 @@ export default function Header({
   onToggleGrid,
   rulerOn,
   onToggleRuler,
+  piecesOn,
+  onTogglePieces,
   onImport,
   onExport,
+  onNotice,
 }: {
-  className?: string;
   /** El dibujo abierto: deshacer, rehacer y zoom */
   editor: Editor;
   layers: Layers;
@@ -35,18 +37,26 @@ export default function Header({
   onToggleGrid: () => void;
   rulerOn: boolean;
   onToggleRuler: () => void;
+  piecesOn: boolean;
+  onTogglePieces: () => void;
   onImport: () => void;
   onExport: () => void;
+  /** Un aviso corto sobre el dibujo */
+  onNotice: (text: string) => void;
 }) {
   const [openSetting, setOpenSetting] = useState<boolean>(false);
 
-  const { close, leave, saveName } = useProject();
+  const { close, leave, save, saveName, unsaved } = useProject();
   // Con Esc el foco puede seguir en el nombre: se guarda también al cerrar.
   // Si falla, sigue como cambio sin guardar y avisará al salir
   const closeSettings = () => {
     setOpenSetting(false);
     saveName().catch(() => {});
   };
+
+  const [saving, run] = useBusy();
+  const saveNow = () =>
+    void run(() => save().then(() => onNotice("Guardado"), () => onNotice("No se pudo guardar el dibujo")));
 
   const undo = () => editor.undo();
   const redo = () => editor.redo();
@@ -76,6 +86,7 @@ export default function Header({
     action("grid", "grid-3x3", onToggleGrid, gridOn),
     action("ruler", "ruler", onToggleRuler, rulerOn),
     action("toolPanel", "sliders-horizontal", onToggleToolPanel),
+    action("pieces", "bookmark", onTogglePieces, piecesOn),
     action("import", "upload", onImport),
     action("export", "download", onExport),
     action("settings", "settings", openSettings),
@@ -84,9 +95,19 @@ export default function Header({
 
   useShortcuts(topActions);
 
+  // Fuera de useShortcuts: Ctrl+S ya lo atiende project-context, también con un dialog abierto
+  const saveItem: ItemsMenu = {
+    tool: saveNow,
+    icon: "save",
+    title: unsaved ? "Guardar: hay cambios sin guardar" : "Guardar",
+    shortcut: "Mod+S",
+    alert: unsaved,
+    busy: saving,
+  };
+
   return (
     <header
-      className={`flex flex-row items-center justify-between fixed top-0 left-2 z-10 ${className}`}
+      className="flex flex-row items-center justify-between fixed top-0 left-2 z-10"
     >
       <Dialog
         open={openSetting}
@@ -96,9 +117,9 @@ export default function Header({
       >
         <SettingsPanel layers={layers} onClose={closeSettings} />
       </Dialog>
-      <div className="fixed top-[calc(0.5rem+var(--ruler))] right-2">
+      <div className="top-actions fixed top-[calc(0.5rem+var(--ruler))] right-2">
         <Menu
-          items={topActions}
+          items={[saveItem, ...topActions]}
           pathSpray="/svg/actions.svg"
           className="flex flex-row gap-2"
           direction="horizontal-up"

@@ -1,6 +1,7 @@
 // En el inicio de la app de escritorio: iniciar el MCP y cómo conectar una IA.
 import { useState } from "react";
 import { mcpToken, startMcp, stopMcp, useMcp } from "@/mcp/connection";
+import { useBusy } from "@utils/use-busy";
 import Dialog from "./dialog";
 
 const button = "dialog-box clic-btn px-4 py-2.5 cursor-pointer";
@@ -33,6 +34,7 @@ const WAYS: Way[] = [
 export default function McpButton() {
   const { info, client, error } = useMcp();
   const [open, setOpen] = useState(false);
+  const [busy, run] = useBusy();
   return (
     <>
       <button
@@ -57,7 +59,7 @@ export default function McpButton() {
             </p>
             <Connect url={info.url} exe={info.exe} />
             <div>
-              <button type="button" onClick={() => void stopMcp()} className={button}>Parar MCP</button>
+              <button type="button" aria-busy={busy} onClick={() => void run(stopMcp)} className={button}>{busy ? "Parando…" : "Parar MCP"}</button>
             </div>
           </>
         ) : (
@@ -72,7 +74,7 @@ export default function McpButton() {
               servicio de esa IA.
             </p>
             <div>
-              <button type="button" onClick={() => void startMcp()} className={primary}>Iniciar MCP</button>
+              <button type="button" aria-busy={busy} onClick={() => void run(startMcp)} className={primary}>{busy ? "Iniciando…" : "Iniciar MCP"}</button>
             </div>
           </>
         )}

@@ -10,6 +10,12 @@ const INSTRUCTIONS = [
   "DottoSora es una app de dibujo. Lo que dibujes aparece en el momento en la pantalla de la persona.",
   "Empieza con get_status. Dibuja con draw (Canvas y Vectorial) o draw_pixels (Pixel Art), mira el resultado con view_drawing y corrige lo que haga falta.",
   "Pon lo tuyo en una capa con nombre («layer») para no mezclarlo con lo de la persona, y no cambies ni quites lo suyo si no lo pide.",
+  "Escribe poco: en draw, lo que se repite va en defaults; las gráficas, listas de puntos, títulos y tarjetas tienen su propio tipo (plot, points, heading, card).",
+  "draw solo dice cuántos ha dibujado y la zona que ocupan. Con verbose: true da el id y la box de cada uno. Para párrafos, usa maxWidth.",
+  "La persona guarda piezas para reutilizarlas (list_pieces): si alguna sirve para lo que pide, úsala en vez de dibujarla otra vez.",
+  "La persona puede cambiar de dibujo en cualquier momento: pasa drawingId (el id de get_status) y no dibujarás en otro por error.",
+  "Para usar un dibujo de plantilla: duplicate_drawing y open_drawing. Ordena con create_folder y move_drawing.",
+  "Pon fotos o imágenes con insert_image, y saca el dibujo a un archivo (PNG, PDF...) con export_drawing.",
   "Guarda con save_drawing cuando la persona quiera conservarlo.",
 ].join("\n");
 

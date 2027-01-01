@@ -155,6 +155,14 @@
     </defs>
 
     <defs>
+        <symbol id="icon-bookmark-plus" viewBox="0 0 24 24" stroke="currentColor" fill="none">
+            <path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z" />
+            <path d="M12 7v6" />
+            <path d="M15 10H9" />
+        </symbol>
+    </defs>
+
+    <defs>
         <symbol id="icon-plus" viewBox="0 0 24 24" stroke="currentColor" fill="none">
             <path d="M5 12h14" />
             <path d="M12 5v14" />

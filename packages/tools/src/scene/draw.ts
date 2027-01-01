@@ -3,10 +3,13 @@ import { drawStroke } from "@dottosora/canvas";
 import { canvasOptions, onPainterChange } from "@dottosora/core";
 import { drawShape } from "@dottosora/vector";
 import {
-  centerOf, isRotated, TEXT_LINE_HEIGHT, textFont,
-  type AreaElement, type SceneElement,
+  centerOf, elementBounds, isRotated,
+  type AreaElement, type ImageElement, type SceneElement,
 } from "./elements";
+import { drawEffects } from "./effects";
+import { wholeBox } from "./image-crop";
 import { imageOf } from "./images";
+import { drawText, layoutText } from "./text-layout";
 
 // Como los elementos no se modifican (se crean nuevos), vale mientras exista
 // ese mismo objeto
@@ -26,6 +29,14 @@ function areaPath(el: AreaElement) {
 
 function drawElement(ctx: CanvasRenderingContext2D, el: SceneElement) {
   if (el.hidden) return;
+  if ("shadow" in el || "glow" in el) {
+    const version = el.type === "text" ? layoutText(el) : el.type === "image" && imageOf(el.src);
+    drawEffects(ctx, el, elementBounds(el), version, (target) => drawTurned(target, el));
+  }
+  drawTurned(ctx, el);
+}
+
+function drawTurned(ctx: CanvasRenderingContext2D, el: SceneElement) {
   if (isRotated(el) && el.rotation) {
     const { x, y } = centerOf(el);
     ctx.save();
@@ -58,21 +69,26 @@ function drawStraight(ctx: CanvasRenderingContext2D, el: SceneElement) {
     ctx.globalAlpha *= el.opacity ?? 1;
     ctx.translate(el.x + el.width / 2, el.y + el.height / 2);
     ctx.scale(el.flipX ? -1 : 1, el.flipY ? -1 : 1);
-    ctx.drawImage(image, -el.width / 2, -el.height / 2, el.width, el.height);
+    if (el.radius || el.crop) clipImage(ctx, el);
+    // Recortada: se pinta entera, y solo se ve lo de dentro
+    const whole = wholeBox({ ...el, flipX: false, flipY: false, x: -el.width / 2, y: -el.height / 2 });
+    ctx.drawImage(image, whole.x, whole.y, whole.width, whole.height);
     ctx.restore();
   } else if (el.type === "text") {
     ctx.save();
     ctx.globalAlpha *= el.opacity ?? 1;
-    ctx.font = textFont(el);
-    ctx.textBaseline = "top";
-    ctx.fillStyle = el.color;
-    el.text
-      .split("\n")
-      .forEach((line, i) => ctx.fillText(line, el.x, el.y + i * el.size * TEXT_LINE_HEIGHT));
+    drawText(ctx, el);
     ctx.restore();
   } else {
     drawShape(ctx, el);
   }
+}
+
+/** ctx ya con el centro de la imagen en el 0 */
+function clipImage(ctx: CanvasRenderingContext2D, { width, height, radius = 0 }: ImageElement) {
+  ctx.beginPath();
+  ctx.roundRect(-width / 2, -height / 2, width, height, Math.min(radius, width / 2, height / 2));
+  ctx.clip();
 }
 
 let layer: CanvasRenderingContext2D | null = null;

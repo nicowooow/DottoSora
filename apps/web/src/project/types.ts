@@ -2,6 +2,7 @@
 // Hay un tipo por modo; "mode" dice cuál es (unión discriminada):
 //   if (project.mode === "pixel-art") → TypeScript ya sabe que tiene .palette
 
+import type { Rect } from "@dottosora/core";
 import type { PixelContent, PixelLayer, SceneElement, SceneLayer } from "@dottosora/tools";
 
 export type Mode = "canvas" | "vectorial" | "pixel-art";
@@ -46,6 +47,8 @@ type ProjectBase = {
   sheet: Sheet;
   /** Sin valor = todavía no se han tocado */
   guides?: GuidesShown;
+  /** La parte que se veía al dejarlo. Sin valor = la vista inicial */
+  view?: Rect;
   /** Carpeta de la galería. Sin valor, o una que ya no existe = fuera de carpetas */
   folderId?: string | null;
   openedAt?: number;

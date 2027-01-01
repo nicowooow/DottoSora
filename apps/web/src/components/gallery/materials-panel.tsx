@@ -1,9 +1,10 @@
-// Extras → Materiales: subir y organizar pinceles, fuentes e imágenes.
+// Extras → Materiales: subir y organizar pinceles, fuentes e imágenes, y las piezas guardadas.
 import { useState, type ReactNode } from "react";
 import EditableText from "@components/inputs/editable-text";
 import InputFile from "@components/inputs/input-file";
 import { Field, inputClass, Segmented } from "@components/forms/fields";
 import { IconButton } from "@components/ui/icon-button";
+import { PiecePreview } from "@components/ui/piece-preview";
 import { MenuItem, PopoverMenu } from "@components/ui/popover-menu";
 import {
   addMaterial, changeMaterial, freeFamily, hasInstalledFont, materialUrl, removeMaterial, useMaterials,
@@ -14,6 +15,7 @@ import {
 import type { Material, MaterialKind } from "@/materials/types";
 import { MODE_LABELS } from "@/project/presets";
 import type { Mode } from "@/project/types";
+import { useBusy } from "@utils/use-busy";
 import { shortcutLabel, useShortcutKeys } from "@/settings/shortcuts";
 
 const grid = "grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-3";
@@ -31,9 +33,11 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
   const brushes = useMaterials("brush", mode);
   const fonts = useMaterials("font", mode);
   const images = useMaterials("image", mode);
+  const pieces = useMaterials("piece", mode);
   const importKey = shortcutLabel(useShortcutKeys().import);
   const importHint = `Importar${importKey && ` (${importKey})`}`;
   const [scope, setScope] = useState<"mode" | "all">("mode");
+  const [busy, run] = useBusy();
   const [status, setStatus] = useState<{ text: string; error?: boolean } | null>(null);
   /** Fuentes instaladas; null = sin buscar todavía */
   const [installed, setInstalled] = useState<string[] | null>(null);
@@ -122,24 +126,29 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
           Los materiales se quedan en este equipo: todavía no viajan con el dibujo. Si lo abres en otro sitio
           sin ellos, esos trazos salen lisos y los textos con otra letra.
         </p>
-        {status && (
-          <p role={status.error ? "alert" : "status"} className={`text-sm ${status.error ? "text-error" : "text-ice"}`}>
-            {status.text}
-          </p>
-        )}
       </div>
+      {status && (
+        <p
+          role={status.error ? "alert" : "status"}
+          // Siempre a la vista, aunque el botón pulsado esté más abajo
+          className={`sticky top-0 z-1 py-2 bg-bg text-sm ${status.error ? "text-error" : "text-ice"}`}
+        >
+          {status.text}
+        </p>
+      )}
 
       <section className="flex flex-col gap-3">
         <h2 className={title}>Pinceles</h2>
         <InputFile
           key={`b${brushes.length}`}
+          busy={busy}
           label="Subir pinceles"
           accept=".abr,.psd,.psb,.ai,image/*"
           multiple
           onFiles={(files) =>
-            void upload(files, async (file) =>
+            void run(() => upload(files, async (file) =>
               (await readBrushFile(file)).map(({ name, ...brush }) => ({ ...base(name), kind: "brush", ...brush })),
-            )
+            ))
           }
         />
         <p className="text-xs text-muted max-w-2xl">
@@ -166,17 +175,18 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
           <div className="flex flex-wrap items-center gap-3">
             <InputFile
               key={`f${fonts.length}`}
+              busy={busy}
               label="Subir fuentes"
               accept=".ttf,.otf,.woff,.woff2"
               multiple
               onFiles={(files) =>
-                void upload(files, async (file) => [
+                void run(() => upload(files, async (file) => [
                   { ...base(baseName(file)), kind: "font", family: freeFamily(baseName(file)), file },
-                ])
+                ]))
               }
             />
             {canListFonts() && !installed?.length && (
-              <IconButton icon="folder-open" onClick={() => void searchInstalled()}>
+              <IconButton icon="folder-open" busy={busy} onClick={() => void run(searchInstalled)}>
                 Ver las de este equipo
               </IconButton>
             )}
@@ -185,7 +195,7 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
             className="flex flex-wrap items-end gap-3"
             onSubmit={(e) => {
               e.preventDefault();
-              void addInstalled(search);
+              void run(() => addInstalled(search));
             }}
           >
             <Field label="Usar una instalada en este equipo">
@@ -197,7 +207,7 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
                 className={`${inputClass} w-64`}
               />
             </Field>
-            <button type="submit" className="dialog-box [--px-corner:3px] [--px-border:2px] px-3.5 py-2 text-sm cursor-pointer">
+            <button type="submit" aria-busy={busy} className="dialog-box [--px-corner:3px] [--px-border:2px] px-3.5 py-2 text-sm cursor-pointer">
               Añadir
             </button>
           </form>
@@ -207,7 +217,8 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
                 <li key={family}>
                   <button
                     type="button"
-                    onClick={() => void addInstalled(family)}
+                    aria-busy={busy}
+                    onClick={() => void run(() => addInstalled(family))}
                     className="w-full px-3 py-1.5 text-left cursor-pointer outline-none hover:bg-navy focus-visible:bg-navy"
                     style={{ fontFamily: `"${family}", monospace` }}
                   >
@@ -236,14 +247,15 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
         <h2 className={title}>Imágenes</h2>
         <InputFile
           key={`i${images.length}`}
+          busy={busy}
           label="Subir imágenes"
           accept="image/*,.psd,.psb"
           multiple
           icon="image-plus"
           onFiles={(files) =>
-            void upload(files, async (file) => [
+            void run(() => upload(files, async (file) => [
               { ...base(baseName(file)), kind: "image", image: await readImageFile(file) },
-            ])
+            ]))
           }
         />
         <p className="text-xs text-muted">Para usarlas en un dibujo: {importHint}.</p>
@@ -255,11 +267,26 @@ export default function MaterialsPanel({ mode }: { mode: Mode }) {
           ))}
         </ul>
       </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className={title}>Piezas</h2>
+        <p className="text-xs text-muted max-w-2xl">
+          Lo que guardas de un dibujo para ponerlo en otros: elígelo con Seleccionar y pulsa «Guardar en Mis
+          piezas». Se ponen desde «Mis piezas», arriba en el dibujo, y una IA conectada también las usa.
+        </p>
+        <ul className={grid}>
+          {pieces.map((m) => (
+            <Card key={m.id} {...cardProps(m)}>
+              <PiecePreview piece={m} className="w-full h-20 p-1" />
+            </Card>
+          ))}
+        </ul>
+      </section>
     </div>
   );
 }
 
-const KIND_LABELS: Record<MaterialKind, string> = { brush: "pincel", font: "fuente", image: "imagen" };
+const KIND_LABELS: Record<MaterialKind, string> = { brush: "pincel", font: "fuente", image: "imagen", piece: "pieza" };
 
 function Card({
   material,
@@ -289,7 +316,9 @@ function Card({
             onCommit={onRename}
           />
           <span className="block px-0.5 text-xs text-muted truncate">
-            {forAll ? "Todos" : MODE_LABELS[mode]}
+            {material.kind === "piece" && mode !== "pixel-art"
+              ? "Canvas y Vectorial"
+              : forAll && material.kind !== "piece" ? "Todos" : MODE_LABELS[mode]}
           </span>
         </div>
         <PopoverMenu
@@ -297,9 +326,11 @@ function Card({
           button="⋯"
           className="px-1 text-xl leading-none text-muted hover:text-fg"
         >
-          <MenuItem onClick={() => onMove(forAll ? mode : "all")}>
-            {forAll ? `Solo en ${MODE_LABELS[mode]}` : "Usar en todos"}
-          </MenuItem>
+          {material.kind !== "piece" && (
+            <MenuItem onClick={() => onMove(forAll ? mode : "all")}>
+              {forAll ? `Solo en ${MODE_LABELS[mode]}` : "Usar en todos"}
+            </MenuItem>
+          )}
           <MenuItem confirm="¿Seguro? No se puede deshacer" onClick={onRemove}>
             {`Eliminar ${KIND_LABELS[material.kind]}`}
           </MenuItem>

@@ -144,6 +144,13 @@ body,
   }
 }
 
+/* Trabajando (utils/use-busy.ts): se ve apagado y no responde a más clics */
+:is(button, label)[aria-busy="true"] {
+  opacity: 0.5;
+  cursor: progress !important; /* gana a los cursores propios */
+  transform: none;
+}
+
 [id$="-canvas"] {
   background: #1a1b1f;
 }

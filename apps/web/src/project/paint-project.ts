@@ -1,12 +1,13 @@
 // Pinta un proyecto entero en un canvas, sin editor: para exportar y para las miniaturas.
 //   Hoja normal → la hoja (ej. 1920×1080, o 32×32 en Pixel Art)
 //   Infinito    → lo dibujado, con un margen
-import { growRect, unionRects, type Rect } from "@dottosora/core";
+import { growRect, rectsTouch, unionRects, type Rect } from "@dottosora/core";
 import {
-  drawLayers, drawPixels, drawScene, loadImage, pixelBounds, visibleBounds,
+  drawLayers, drawPixels, drawScene, loadFormulas, loadImage, pixelBounds, textFont, visibleBounds,
+  type SceneElement,
 } from "@dottosora/tools";
 import { toPixelDoc, toSceneDoc } from "@/drawing/project-doc";
-import { sheetSize } from "./sheet";
+import { canvasBackground, drawSheet, sheetSize } from "./sheet";
 import type { Project } from "./types";
 
 export type Frame = {
@@ -42,12 +43,28 @@ function contentArea(project: Project, drawn: boolean): Rect {
   return union(toSceneDoc(project).layers.map((l) => l.visible ? visibleBounds(l.content) : null));
 }
 
-/** Las fotos pegadas tardan un momento en poder pintarse: esperar antes de paintProject */
+/** Con otra letra en su lugar mediría distinto, y se pintaría mal */
+export async function loadTextFonts(elements: SceneElement[]) {
+  const fonts = new Set(elements.flatMap((el) =>
+    el.type === "text"
+      ? [textFont(el), ...(el.spans ?? []).map((span) => textFont({ ...el, size: 16, bold: span.bold ?? el.bold }))]
+      : [],
+  ));
+  // Una que ya no está no impide seguir: sale con la de reserva
+  await Promise.all([...fonts].map((font) => document.fonts.load(font).catch(() => {})));
+}
+
+/** Las fotos pegadas, las letras y las fórmulas tardan un momento en poder pintarse: esperar antes de paintProject */
 export async function loadProjectImages(project: Project) {
   if (project.mode === "pixel-art") return;
+  await loadSceneAssets(toSceneDoc(project).layers.flatMap((l) => l.content));
+}
+
+export async function loadSceneAssets(elements: SceneElement[]) {
+  await loadTextFonts(elements);
   await Promise.all(
-    toSceneDoc(project).layers.flatMap((layer) =>
-      layer.content.flatMap((el) => (el.type === "image" ? [loadImage(el.src)] : [])),
+    elements.flatMap((el) =>
+      el.type === "image" ? [loadImage(el.src)] : el.type === "text" && el.latex ? [loadFormulas()] : [],
     ),
   );
 }
@@ -76,7 +93,51 @@ export function paintProject(
   ctx.beginPath();
   ctx.rect(inside.x, inside.y, inside.width, inside.height);
   ctx.clip();
+  drawContent(ctx, project);
+  ctx.restore();
+}
+
+function drawContent(ctx: CanvasRenderingContext2D, project: Project) {
   if (project.mode === "pixel-art") drawLayers(ctx, toPixelDoc(project).layers, drawPixels);
   else drawLayers(ctx, toSceneDoc(project).layers, drawScene);
+}
+
+/**
+ * Tal como se dejó en pantalla (project.view), con lo de alrededor de la hoja.
+ * side = lado más largo, en px. false = no hay nada que enseñar ahí: no pinta
+ */
+export function paintLastView(out: HTMLCanvasElement, project: Project, side: number): boolean {
+  let { view } = project;
+  if (!view || !(view.width > 0 && view.height > 0)) return false;
+  if (!rectsTouch(view, contentArea(project, false))) return false;
+  const pixelArt = project.mode === "pixel-art";
+  if (pixelArt) {
+    // Celdas enteras: a trozos saldrían rendijas entre ellas
+    const x = Math.floor(view.x), y = Math.floor(view.y);
+    view = { x, y, width: Math.ceil(view.x + view.width) - x, height: Math.ceil(view.y + view.height) - y };
+  }
+  const fit = side / Math.max(view.width, view.height);
+  const scale = pixelArt && fit >= 1 ? Math.floor(fit) : fit;
+  out.width = Math.max(1, Math.round(view.width * scale));
+  out.height = Math.max(1, Math.round(view.height * scale));
+  const ctx = out.getContext("2d")!;
+  ctx.fillStyle = canvasBackground(project);
+  ctx.fillRect(0, 0, out.width, out.height);
+
+  ctx.save();
+  const sheet = sheetSize(project);
+  if (sheet) {
+    const rect = {
+      x: -view.x * scale, y: -view.y * scale, width: sheet.width * scale, height: sheet.height * scale,
+    };
+    drawSheet(ctx, rect, project.sheet.color, out);
+    ctx.beginPath();
+    ctx.rect(rect.x, rect.y, rect.width, rect.height);
+    ctx.clip();
+  }
+  ctx.scale(scale, scale);
+  ctx.translate(-view.x, -view.y);
+  drawContent(ctx, project);
   ctx.restore();
+  return true;
 }

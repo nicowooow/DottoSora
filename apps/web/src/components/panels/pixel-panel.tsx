@@ -11,6 +11,7 @@ export default function PixelPanel({
   color,
   onCopy,
   onPaste,
+  pasting,
 }: {
   editor: Editor;
   pixels: PixelObjects;
@@ -18,6 +19,7 @@ export default function PixelPanel({
   color: string;
   onCopy: () => void;
   onPaste: () => void;
+  pasting: boolean;
 }) {
   const bounds = useSyncExternalStore(editor.subscribe, pixels.bounds);
   const shortcuts = useShortcutKeys();
@@ -30,7 +32,7 @@ export default function PixelPanel({
         </p>
         <ActionRow>
           <Action title={shortcutLabel(shortcuts.selectAll)} onClick={pixels.selectAll}>Marcar todo</Action>
-          <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+          <Action title="Ctrl+V" busy={pasting} onClick={onPaste}>Pegar</Action>
         </ActionRow>
       </>
     );
@@ -42,7 +44,7 @@ export default function PixelPanel({
       </p>
       <ActionRow>
         <Action title={shortcutLabel(shortcuts.copy)} onClick={onCopy}>Copiar</Action>
-        <Action title="Ctrl+V" onClick={onPaste}>Pegar</Action>
+        <Action title="Ctrl+V" busy={pasting} onClick={onPaste}>Pegar</Action>
         <Action title={shortcutLabel(shortcuts.duplicate)} onClick={pixels.duplicate}>Duplicar</Action>
         <Action title="Supr" onClick={pixels.remove}>Eliminar</Action>
       </ActionRow>

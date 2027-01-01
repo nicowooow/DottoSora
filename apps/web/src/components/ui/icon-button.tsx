@@ -1,3 +1,4 @@
+import type { MouseEvent } from "react";
 import UseSvg from "./use-svg";
 
 const button =
@@ -8,15 +9,18 @@ export function IconButton({
   icon,
   children,
   pathSpray = "/svg/files.svg",
+  busy,
   onClick,
 }: {
   icon: string;
   children: string;
   pathSpray?: string;
-  onClick: () => void;
+  /** Trabajando: ver useBusy */
+  busy?: boolean;
+  onClick: (e: MouseEvent) => void;
 }) {
   return (
-    <button type="button" className={button} onClick={onClick}>
+    <button type="button" aria-busy={busy} className={button} onClick={onClick}>
       <UseSvg
         icon={icon}
         titleSvg={children}

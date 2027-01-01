@@ -58,8 +58,12 @@ export async function startMcp() {
 }
 
 export async function stopMcp() {
-  await callDesktop("mcp_stop");
-  update({ info: null, client: null });
+  try {
+    await callDesktop("mcp_stop");
+    update({ info: null, client: null, error: null });
+  } catch {
+    update({ error: "No se pudo parar." });
+  }
 }
 
 // De uno en uno: dos cambios a la vez se pisarían

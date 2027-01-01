@@ -96,7 +96,8 @@ export const LIBRARY_TOOLS: Tool[] = [
         mode: { type: "string", enum: MODES },
         width: number("Ancho de la hoja en px (celdas en pixel-art). Sin ancho ni alto: 1920×1080, o 32×32"),
         height: number("Alto de la hoja"),
-        background: hex("Color de la hoja"),
+        infinite: { type: "boolean", description: "Lienzo infinito, sin hoja ni bordes: no lleva width ni height. Por defecto false" },
+        background: hex("Color de la hoja, o del lienzo si es infinito"),
         folder: FOLDER,
       },
       ["name", "mode"],
@@ -105,6 +106,10 @@ export const LIBRARY_TOOLS: Tool[] = [
     run: async (args) => {
       const mode = oneOf(args, "mode", MODES);
       const max = mode === "pixel-art" ? 1024 : 10_000;
+      const infinite = args.infinite === true;
+      if (infinite && (args.width != null || args.height != null)) {
+        throw new ToolError("Un dibujo infinito no tiene medidas: quita «width» y «height», o «infinite».");
+      }
       const created = createProject(mode);
       const old = created.mode === "pixel-art" ? created : created.size;
       const width = Math.round(optionalNum(args, "width", 1, max) ?? old.width);
@@ -114,7 +119,7 @@ export const LIBRARY_TOOLS: Tool[] = [
         folderId: (await findFolder(args.folder, mode))?.id ?? null,
         sheet: {
           ...created.sheet,
-          kind: "normal" as const,
+          kind: infinite ? ("infinite" as const) : ("normal" as const),
           ...(args.background != null && { color: color(args.background, "background") }),
         },
       };
